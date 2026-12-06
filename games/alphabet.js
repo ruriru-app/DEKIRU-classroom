@@ -54,15 +54,27 @@ function stopAlphabetTimer(){
   if(alphabetTimerFrame)cancelAnimationFrame(alphabetTimerFrame);
   alphabetTimerFrame=0;
 }
+let alphabetPromptTimer=0;
 function cancelAlphabetSpeech(){
+  clearTimeout(alphabetPromptTimer);
+  alphabetPromptTimer=0;
   if('speechSynthesis' in window)window.speechSynthesis.cancel();
 }
-function speakAlphabetPrompt(letter){
-  if(!alphabetSoundEnabled||alphabetLevel!=='easy'||alphabetPhase!=='play'||!letter||!('speechSynthesis' in window))return;
+function speakAlphabetPrompt(){
+  if(!alphabetSoundEnabled||alphabetLevel!=='easy'||alphabetPhase!=='play'||!('speechSynthesis' in window))return;
+  const letter=alphabetLetters()[alphabetExpectedIndex];
+  if(!letter)return;
   cancelAlphabetSpeech();
   const utterance=new SpeechSynthesisUtterance(letter.toUpperCase());
   utterance.lang='en-US';utterance.rate=.72;utterance.pitch=1;
   window.speechSynthesis.speak(utterance);
+}
+function updateAlphabetPrompt(){
+  const sequence=document.getElementById('alphabetSequence');
+  sequence.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  const current=sequence.children[alphabetExpectedIndex];
+  current?.setAttribute('aria-current','step');
+  document.getElementById('alphabetNextLetter').textContent=current?.textContent||'';
 }
 function updateAlphabetTimer(){
   if(alphabetPhase!=='play')return;
@@ -221,7 +233,15 @@ function renderAlphabetBoard(){
   const moving=alphabetLevel==='legend';
   const ruled=aligned||alphabetLevel==='hard';
   board.className='alphabet-board '+(aligned?'aligned':moving?'legend':'scattered')+(alphabetLevel==='hard'?' hard':'')+(alphabetLevel==='extra'?' extra':'')+(alphabetLevel==='normal'?' no-hint':'')+(ruled?' ruled':'');
-  if(next)next.hidden=alphabetLevel!=='easy';
+  if(alphabetLevel==='easy'){
+    document.getElementById('alphabetSequence').replaceChildren(...alphabetLetters().map(letter=>{
+      const item=document.createElement('li');
+      item.textContent=letter;
+      return item;
+    }));
+    updateAlphabetPrompt();
+  }
+  next.hidden=alphabetLevel!=='easy';
   const positions=aligned||moving?[]:alphabetScatteredPositions(alphabetLevel);
   const sizes=moving?ALPHABET_MOTION_CONFIG.legend.sizes:[30,38,46,54];
   board.innerHTML='';
@@ -256,12 +276,10 @@ function startAlphabetGame(){
   alphabetExpectedIndex=0;alphabetElapsed=0;alphabetLastOrder=shuffleAlphabet(letters);
   const time=document.getElementById('alphabetTime');
   if(time)time.textContent='0.00';
-  const nextLetter=document.getElementById('alphabetNextLetter');
-  if(nextLetter)nextLetter.textContent=letters[0];
   setAlphabetPhase('play');renderAlphabetBoard();
   alphabetStartedAt=performance.now();alphabetTimerFrame=requestAnimationFrame(updateAlphabetTimer);
   if(alphabetLevel==='legend')requestAnimationFrame(()=>startAlphabetMotion());
-  if(alphabetLevel==='easy')setTimeout(()=>speakAlphabetPrompt(letters[0]),140);
+  if(alphabetLevel==='easy')speakAlphabetPrompt();
 }
 function showAlphabetWrong(event){
   const board=document.getElementById('alphabetBoard');
@@ -292,14 +310,11 @@ function chooseAlphabetLetter(letter,button,event){
   const letters=alphabetLetters();
   const expected=letters[alphabetExpectedIndex];
   if(letter!==expected){alphabetTone('wrong');showAlphabetWrong(event);return}
+  if(alphabetLevel==='easy')cancelAlphabetSpeech();
   alphabetTone('correct');button.classList.add('gone');alphabetExpectedIndex++;
+  if(alphabetLevel==='easy')updateAlphabetPrompt();
   if(alphabetExpectedIndex>=letters.length){finishAlphabetGame();return}
-  const nextLetter=document.getElementById('alphabetNextLetter');
-  const next=letters[alphabetExpectedIndex];
-  if(nextLetter)nextLetter.textContent=next;
-  if(alphabetLevel==='easy')setTimeout(()=>{
-    if(alphabetPhase==='play'&&alphabetLetters()[alphabetExpectedIndex]===next)speakAlphabetPrompt(next);
-  },140);
+  if(alphabetLevel==='easy'&&alphabetSoundEnabled)alphabetPromptTimer=setTimeout(speakAlphabetPrompt,140);
 }
 function openAlphabetTouch(options={}){
   closeRouletteShare();
@@ -378,7 +393,7 @@ document.getElementById('alphabetBack')?.addEventListener('click',backFromAlphab
 document.getElementById('alphabetSound')?.addEventListener('click',()=>{
   alphabetSoundEnabled=!alphabetSoundEnabled;updateAlphabetSoundButton();
   if(!alphabetSoundEnabled)cancelAlphabetSpeech();
-  else if(alphabetLevel==='easy'&&alphabetPhase==='play')speakAlphabetPrompt(alphabetLetters()[alphabetExpectedIndex]);
+  else speakAlphabetPrompt();
 });
 document.getElementById('alphabetBoard')?.addEventListener('click',event=>{
   const button=event.target.closest('[data-alphabet-letter]');if(button)chooseAlphabetLetter(button.dataset.alphabetLetter,button,event);
