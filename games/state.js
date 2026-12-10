@@ -16,7 +16,6 @@ let alphabetTimerFrame=0;
 let alphabetStartedAt=0;
 let alphabetElapsed=0;
 let alphabetSharedMode=false;
-let alphabetReturnPage='lt1unit';
 let alphabetAudioContext=null;
 let alphabetLastOrder=[];
 let alphabetMotionFrame=0;

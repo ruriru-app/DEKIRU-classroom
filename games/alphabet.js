@@ -369,17 +369,11 @@ function openAlphabetTouch(options={}){
   alphabetLevel=normalizeAlphabetLevel(options.level||alphabetLevel);
   alphabetMode=normalizeAlphabetMode(options.mode||alphabetMode);
   alphabetSharedMode=Boolean(options.shared);
-  alphabetReturnPage=options.returnPage||'lt1unit';
   document.getElementById('alphabetShareError').hidden=true;
   document.getElementById('alphabetOptions').hidden=false;
   updateAlphabetModeButtons();
   document.querySelectorAll('[data-alphabet-level]').forEach(button=>button.classList.toggle('selected',button.dataset.alphabetLevel===alphabetLevel));
   updateAlphabetSoundButton();setAlphabetPhase('setup');show('alphabetTouch');
-}
-function backFromAlphabet(){
-  if(alphabetPhase!=='setup'){setAlphabetPhase('setup');return}
-  if(alphabetSharedMode)return;
-  show(alphabetReturnPage||'lt1unit');
 }
 function encodeAlphabetShare(){
   const payload={v:1,g:'at',m:alphabetMode,l:alphabetLevel};
@@ -437,7 +431,6 @@ document.querySelectorAll('[data-alphabet-level]').forEach(button=>button.addEve
   updateAlphabetBestDisplay();
 }));
 document.getElementById('alphabetStart')?.addEventListener('click',startAlphabetGame);
-document.getElementById('alphabetBack')?.addEventListener('click',backFromAlphabet);
 document.getElementById('alphabetSound')?.addEventListener('click',()=>{
   alphabetSoundEnabled=!alphabetSoundEnabled;updateAlphabetSoundButton();
   if(!alphabetSoundEnabled)cancelAlphabetSpeech();

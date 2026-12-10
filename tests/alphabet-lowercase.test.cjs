@@ -17,13 +17,14 @@ const token=payload=>Buffer.from(JSON.stringify(payload)).toString('base64url');
   const boardLetters=()=>p.locator('[data-alphabet-letter]').allTextContents();
   const assertStudentSafe=async()=>{
     assert.equal(await p.locator('#homeBtn').isVisible(),false);
-    assert.equal(await p.locator('#alphabetBack').isVisible(),false);
+    assert.equal(await p.locator('#alphabetBack').count(),0);
     assert.equal(await p.locator('#alphabetDistribute').isVisible(),false);
     assert.equal(await p.locator('.page.active').getAttribute('id'),'alphabetTouch');
   };
   try{
     // A missing switch, wrong event binding, or uppercase-only renderer fails here.
     await p.goto(game+'#/alphabetTouch');
+    assert.equal(await p.locator('#alphabetBack').count(),0);
     const lowerButton=p.getByRole('button',{name:'小文字',exact:true});
     assert.equal(await lowerButton.count(),1,'setup offers lowercase');
     await lowerButton.click();assert.equal(await lowerButton.getAttribute('aria-pressed'),'true');
@@ -50,8 +51,8 @@ const token=payload=>Buffer.from(JSON.stringify(payload)).toString('base64url');
     assert.equal(await p.locator('#alphabetFinish').isVisible(),true);await assertStudentSafe();
     assert.equal(await currentHint.count(),0);
     await p.locator('#alphabetRetry').click();assert.equal(await p.locator('.alphabet-letter.gone').count(),0);
-    await p.locator('#alphabetBack').evaluate(e=>e.click());await assertStudentSafe();
-    await p.locator('#alphabetToSetup').evaluate(e=>e.click());await assertStudentSafe();
+    for(const letter of lower)await p.locator('[data-alphabet-letter='+letter+']').evaluate(e=>e.click());
+    await p.locator('#alphabetToSetup').click();await assertStudentSafe();
     assert.equal(await p.locator('#alphabetSetup').isVisible(),true);
     // Every difficulty keeps lowercase; Legend still moves and stays in bounds.
     for(const level of ['normal','hard','extra','legend']){

@@ -106,15 +106,16 @@ html body .alphabet-board.ruled .alphabet-letter,html body .alphabet-board.ruled
   height: clamp(27px, 10cqh, 68px);
   font-size: clamp(17px, 9cqw, 38px);
 }
-@media (max-width: 640px) {
-  .alphabet-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px; }
-  .alphabet-toolbar h1 { font-size: clamp(15px, 4.7vw, 21px); line-height: 1.15; }
-  .alphabet-back { width: 46px; height: 46px; }
-  .alphabet-toolbar-right { display: grid; gap: 2px; justify-items: end; }
+@media (max-width: 720px) {
+  .alphabet-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+  .alphabet-toolbar h1 { grid-column: 1; font-size: clamp(15px, 4.7vw, 21px); line-height: 1.15; }
+  .alphabet-toolbar-right { grid-column: 2; display: grid; gap: 2px; justify-items: end; }
   .alphabet-clock { line-height: 1.15; }
   .alphabet-clock strong { font-size: 13px; }
   .alphabet-clock span { font-size: 12px; }
   .alphabet-sound { min-width: 0; height: 28px; padding: 3px 8px; font-size: 12px; }
+}
+@media (max-width: 640px) {
   .alphabet-next { width: calc(100% - 24px); }
   .alphabet-sequence { grid-template-columns: repeat(13, minmax(0, 1fr)); }
   .alphabet-sequence li { height: 25px; border-radius: 5px; }

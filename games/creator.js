@@ -175,7 +175,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.g
 window.addEventListener('hashchange',openSharedGameFromHash);
 document.getElementById('lt1unit')?.addEventListener('click',event=>{
   const alphabetOpen=event.target.closest('[data-open-alphabet]');
-  if(alphabetOpen){openAlphabetTouch({level:'easy',shared:false,returnPage:'lt1unit'});return}
+  if(alphabetOpen){openAlphabetTouch({level:'easy',shared:false});return}
   const alphabetShare=event.target.closest('[data-share-alphabet]');
   if(alphabetShare){alphabetLevel='easy';openAlphabetShare();return}
   const button=event.target.closest('[data-unit-roulette]');
