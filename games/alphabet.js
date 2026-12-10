@@ -1,12 +1,17 @@
+const ALPHABET_LOWER_LETTERS=ALPHABET_LETTERS.map(letter=>letter.toLowerCase());
+const ALPHABET_MATCHING_LETTERS=ALPHABET_LETTERS.flatMap((letter,index)=>[letter,ALPHABET_LOWER_LETTERS[index]]);
+const ALPHABET_MODE_LABELS={upper:'大文字',lower:'小文字',matching:'組み合わせ Matching'};
+
 function normalizeAlphabetLevel(level){
   const value=String(level||'easy').toLowerCase();
   return ALPHABET_LEVELS.has(value)?value:'easy';
 }
 function normalizeAlphabetMode(mode){
-  return mode==='lower'?'lower':'upper';
+  return mode==='lower'||mode==='matching'?mode:'upper';
 }
 function alphabetLetters(){
-  return alphabetMode==='lower'?ALPHABET_LETTERS.map(letter=>letter.toLowerCase()):ALPHABET_LETTERS;
+  if(alphabetMode==='matching')return ALPHABET_MATCHING_LETTERS;
+  return alphabetMode==='lower'?ALPHABET_LOWER_LETTERS:ALPHABET_LETTERS;
 }
 function alphabetBestKey(){
   return 'dekiru-alphabet-best-v1:'+alphabetMode+':'+alphabetLevel;
@@ -41,6 +46,8 @@ function updateAlphabetModeButtons(){
     button.classList.toggle('selected',selected);
     button.setAttribute('aria-pressed',String(selected));
   });
+  const help=document.getElementById('alphabetMatchingHelp');
+  if(help)help.hidden=alphabetMode!=='matching';
 }
 function shuffleAlphabet(items){
   const copy=[...items];
@@ -72,9 +79,10 @@ function speakAlphabetPrompt(){
 function updateAlphabetPrompt(){
   const sequence=document.getElementById('alphabetSequence');
   sequence.querySelector('[aria-current]')?.removeAttribute('aria-current');
-  const current=sequence.children[alphabetExpectedIndex];
+  const letter=alphabetLetters()[alphabetExpectedIndex]||'';
+  const current=[...sequence.children].find(item=>item.textContent===letter);
   current?.setAttribute('aria-current','step');
-  document.getElementById('alphabetNextLetter').textContent=current?.textContent||'';
+  document.getElementById('alphabetNextLetter').textContent=letter;
 }
 function updateAlphabetTimer(){
   if(alphabetPhase!=='play')return;
@@ -151,6 +159,15 @@ function alphabetScatteredPositions(level=alphabetLevel){
   }
   return positions;
 }
+function alphabetMatchingPositions(half){
+  const columns=Number(getComputedStyle(half).getPropertyValue('--alphabet-match-columns'))||5;
+  const rows=Math.ceil(ALPHABET_LETTERS.length/columns);
+  const slots=Array.from({length:columns*rows},(_,index)=>index);
+  return shuffleAlphabet(slots).slice(0,ALPHABET_LETTERS.length).map(slot=>({
+    left:(slot%columns+.42+Math.random()*.16)*100/columns,
+    top:(Math.floor(slot/columns)+.44+Math.random()*.12)*100/rows,
+  }));
+}
 function stopAlphabetMotion(){
   if(alphabetMotionFrame)cancelAnimationFrame(alphabetMotionFrame);
   alphabetMotionFrame=0;alphabetMotionLastTime=0;alphabetMovingItems=[];
@@ -165,18 +182,24 @@ function alphabetMovementBounds(board,area={left:0,top:0,width:1,height:1}){
 }
 function alphabetMotionStep(timestamp){
   if(alphabetLevel!=='legend'||alphabetPhase!=='play'){alphabetMotionFrame=0;return}
-  const board=document.getElementById('alphabetBoard');
-  if(!board){alphabetMotionFrame=0;return}
   if(!alphabetMotionLastTime)alphabetMotionLastTime=timestamp;
   const delta=Math.min(.04,(timestamp-alphabetMotionLastTime)/1000);
   alphabetMotionLastTime=timestamp;
+  const boundsByZone=new Map();
   alphabetMovingItems.forEach(item=>{
     if(item.element.classList.contains('gone'))return;
-    const bounds=alphabetMovementBounds(board,item.area);
+    if(!boundsByZone.has(item.zone)){
+      const bounds=alphabetMovementBounds(item.zone,item.area);
+      // Legend cards share a size within each zone, which can change when the screen rotates.
+      bounds.cardWidth=item.element.offsetWidth;
+      bounds.cardHeight=item.element.offsetHeight;
+      boundsByZone.set(item.zone,bounds);
+    }
+    const bounds=boundsByZone.get(item.zone);
     const minX=bounds.left;
-    const maxX=Math.max(minX,bounds.left+bounds.width-item.width);
+    const maxX=Math.max(minX,bounds.left+bounds.width-bounds.cardWidth);
     const minY=bounds.top;
-    const maxY=Math.max(minY,bounds.top+bounds.height-item.height);
+    const maxY=Math.max(minY,bounds.top+bounds.height-bounds.cardHeight);
     item.x+=item.vx*delta;item.y+=item.vy*delta;
     if(item.x<=minX){item.x=minX;item.vx=Math.abs(item.vx)}
     else if(item.x>=maxX){item.x=maxX;item.vx=-Math.abs(item.vx)}
@@ -190,10 +213,16 @@ function startAlphabetMotion(area=ALPHABET_MOTION_CONFIG.legend.area){
   stopAlphabetMotion();
   const board=document.getElementById('alphabetBoard');
   if(!board||alphabetLevel!=='legend'||alphabetPhase!=='play')return;
+  const zones=alphabetMode==='matching'?[...board.querySelectorAll('.alphabet-match-half')]:[board];
+  alphabetMovingItems=zones.flatMap(zone=>placeAlphabetMovingItems(zone,area));
+  alphabetMotionFrame=requestAnimationFrame(alphabetMotionStep);
+}
+function placeAlphabetMovingItems(zone,area){
   const config=ALPHABET_MOTION_CONFIG.legend;
-  const bounds=alphabetMovementBounds(board,area);
+  const bounds=alphabetMovementBounds(zone,area);
+  const minSpacing=zone.dataset.alphabetSide?22:54;
   const placed=[];
-  alphabetMovingItems=[...board.querySelectorAll('[data-alphabet-letter]')].map(element=>{
+  return [...zone.querySelectorAll('[data-alphabet-letter]')].map(element=>{
     const width=element.offsetWidth;
     const height=element.offsetHeight;
     const minX=bounds.left;
@@ -209,8 +238,8 @@ function startAlphabetMotion(area=ALPHABET_MOTION_CONFIG.legend.area){
         y:minY+Math.random()*(maxY-minY||0),
       };
       const score=placed.length?Math.min(...placed.map(item=>Math.hypot(
-        (candidate.x+width/2-item.x-item.width/2)/Math.max(54,(width+item.width)/2),
-        (candidate.y+height/2-item.y-item.height/2)/Math.max(54,(height+item.height)/2),
+        (candidate.x+width/2-item.x-item.width/2)/Math.max(minSpacing,(width+item.width)/2),
+        (candidate.y+height/2-item.y-item.height/2)/Math.max(minSpacing,(height+item.height)/2),
       ))):99;
       if(score>bestScore){best=candidate;bestScore=score}
       if(score>=1.05){chosen=candidate;break}
@@ -218,12 +247,11 @@ function startAlphabetMotion(area=ALPHABET_MOTION_CONFIG.legend.area){
     const position=chosen||best;
     const angle=Math.random()*Math.PI*2;
     const speed=config.speedMin+Math.random()*(config.speedMax-config.speedMin);
-    const item={element,x:position.x,y:position.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,width,height,area};
+    const item={element,zone,x:position.x,y:position.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,width,height,area};
     placed.push(item);
     element.style.transform='translate3d('+item.x+'px,'+item.y+'px,0)';
     return item;
   });
-  alphabetMotionFrame=requestAnimationFrame(alphabetMotionStep);
 }
 function renderAlphabetBoard(){
   const board=document.getElementById('alphabetBoard');
@@ -232,9 +260,13 @@ function renderAlphabetBoard(){
   const aligned=alphabetLevel==='easy'||alphabetLevel==='normal';
   const moving=alphabetLevel==='legend';
   const ruled=aligned||alphabetLevel==='hard';
+  const matching=alphabetMode==='matching';
   board.className='alphabet-board '+(aligned?'aligned':moving?'legend':'scattered')+(alphabetLevel==='hard'?' hard':'')+(alphabetLevel==='extra'?' extra':'')+(alphabetLevel==='normal'?' no-hint':'')+(ruled?' ruled':'');
+  board.classList.toggle('matching',matching);
+  next.classList.toggle('is-matching',matching);
   if(alphabetLevel==='easy'){
-    document.getElementById('alphabetSequence').replaceChildren(...alphabetLetters().map(letter=>{
+    const hintLetters=matching?[...ALPHABET_LETTERS,...ALPHABET_LOWER_LETTERS]:alphabetLetters();
+    document.getElementById('alphabetSequence').replaceChildren(...hintLetters.map(letter=>{
       const item=document.createElement('li');
       item.textContent=letter;
       return item;
@@ -242,10 +274,27 @@ function renderAlphabetBoard(){
     updateAlphabetPrompt();
   }
   next.hidden=alphabetLevel!=='easy';
-  const positions=aligned||moving?[]:alphabetScatteredPositions(alphabetLevel);
+  board.replaceChildren();
+  if(matching){
+    for(const side of ['upper','lower']){
+      const half=document.createElement('div');
+      half.className='alphabet-match-half';
+      half.dataset.alphabetSide=side;
+      half.setAttribute('role','group');
+      half.setAttribute('aria-label',ALPHABET_MODE_LABELS[side]);
+      board.append(half);
+      const letters=alphabetLastOrder.filter(letter=>(letter===letter.toUpperCase()?'upper':'lower')===side);
+      renderAlphabetCards(half,letters,aligned,moving,ruled);
+    }
+  }else{
+    renderAlphabetCards(board,alphabetLastOrder,aligned,moving,ruled);
+  }
+}
+function renderAlphabetCards(zone,letters,aligned,moving,ruled){
+  const matching=Boolean(zone.dataset.alphabetSide);
+  const positions=aligned||moving?[]:matching?alphabetMatchingPositions(zone):alphabetScatteredPositions(alphabetLevel);
   const sizes=moving?ALPHABET_MOTION_CONFIG.legend.sizes:[30,38,46,54];
-  board.innerHTML='';
-  alphabetLastOrder.forEach((letter,index)=>{
+  letters.forEach((letter,index)=>{
     const button=document.createElement('button');
     button.type='button';button.className='alphabet-letter';button.dataset.alphabetLetter=letter;button.textContent=letter;
     button.setAttribute('aria-label',letter);
@@ -255,13 +304,12 @@ function renderAlphabetBoard(){
       guide.append(glyph);button.textContent='';button.append(guide);
     }
     if(moving){
-      button.style.fontSize=sizes[Math.floor(Math.random()*sizes.length)]+'px';
       button.style.zIndex=String(ALPHABET_LETTERS.length-ALPHABET_LETTERS.indexOf(letter.toUpperCase()));
     }else if(!aligned){
       button.style.left=positions[index].left+'%';button.style.top=positions[index].top+'%';
-      if(alphabetLevel==='extra')button.style.fontSize=sizes[Math.floor(Math.random()*sizes.length)]+'px';
     }
-    board.append(button);
+    if(!matching&&(moving||alphabetLevel==='extra'))button.style.fontSize=sizes[Math.floor(Math.random()*sizes.length)]+'px';
+    zone.append(button);
   });
 }
 function startAlphabetGame(){
@@ -351,7 +399,7 @@ function openAlphabetShare(){
   const qrRoot=document.getElementById('rouletteShareQr');
   if(!modal||!qrRoot)return;
   currentRouletteShareUrl=buildAlphabetShareUrl();
-  document.getElementById('rouletteShareGameName').textContent='ALPHABET TOUCH（'+(alphabetMode==='lower'?'小文字':'大文字')+'）';
+  document.getElementById('rouletteShareGameName').textContent='ALPHABET TOUCH（'+ALPHABET_MODE_LABELS[alphabetMode]+'）';
   document.getElementById('rouletteShareStatus').textContent='';
   try{
     if(typeof qrcode!=='function')throw new Error('QRコード機能を読み込めませんでした');
