@@ -13,7 +13,8 @@ window.NhePractice=(()=>{
   app.querySelector('.nhe-sidebar').append(settings);
   const panel=document.createElement('section');panel.className='content-panel nhe-practice';panel.dataset.nhePractice='';panel.hidden=true;section.append(panel);
   let active=false;
-  const phrases=options.book==='nh5'&&Number(options.unit)===7?travel({section,menu,heading,body}):restaurant?window.NheRestaurantPhrases?.mount({app,menu,heading,body,items}):null;
+  const phrases=restaurant?window.NheRestaurantPhrases?.mount({app,menu,heading,body,items}):null;
+  const conversation=options.book==='nh5'?talk({section,menu,heading,body},Number(options.unit)):null;
   function refresh(){
    phrases?.refresh();
    if(!active)return;
@@ -46,18 +47,19 @@ window.NhePractice=(()=>{
    if(card&&window.speechSynthesis){speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(card.dataset.speak);utterance.lang='en-US';utterance.rate=0.78;speechSynthesis.speak(utterance);}
   });
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.classList.contains('fullscreen-content'))panel.classList.remove('fullscreen-content');});
-  return {refresh,close:()=>{phrases?.close();close();}};
+  return {refresh,close:()=>{conversation?.close();phrases?.close();close();}};
  }
-function travel({section,menu,heading,body}){
+function talk({section,menu,heading,body},unit){
+ const model=unit===7?null:GradeFiveTalk(unit);
  const places=[
  ['Shiga','滋賀','Lake Biwa','lake','in'],['Aichi','愛知','Nagoya','city','in'],['Gifu','岐阜','Takayama','mountain','in'],['Kyoto','京都','Arashiyama','forest','in'],['Osaka','大阪','Osaka Castle','castle','at'],['Hokkaido','北海道','Sapporo','city','in'],['Okinawa','沖縄','Ishigaki Island','island','on'],['Tokyo','東京','Ueno Park','park','in'],['Nara','奈良','Nara Park','park','in'],['Kanagawa','神奈川','Yokohama','city','in']
  ];
  const activities=[['go fishing','go camping','go shopping','go hiking','swim','eat lunch'],['eat lunch','go shopping','go fishing','go hiking','swim','go camping']];
  const impressions=DEKIRU_DATA.cards.filter(c=>c.category==='impressions'&&!['favorite','international'].includes(c.english)).map(c=>c.english);
- const titles=['行きたい場所','行きたい理由','そこで何をしたいか','ほかにしたいこと','季節と景色'];
- const labels={place:'行きたい場所',action:'したいこと',feeling:'感想・様子',season:'季節'};
- const roles={place:'place',action:'verb',feeling:'adjective',season:'time'};
- const categories=[['place'],['place'],['action','feeling','place'],['action'],['season','feeling']];
+ const titles=model?model.lessons.map(x=>x.title):['行きたい場所','行きたい理由','そこで何をしたいか','ほかにしたいこと','季節と景色'];
+ const labels=model?Object.fromEntries(Object.entries(model.slots).map(([k,s])=>[k,s.label])):{place:'行きたい場所',action:'したいこと',feeling:'感想・様子',season:'季節'};
+ const roles=model?Object.fromEntries(Object.entries(model.slots).map(([k,s])=>[k,s.role])):{place:'place',action:'verb',feeling:'adjective',season:'time'};
+ const categories=model?model.lessons.map(x=>x.keys):[['place'],['place'],['action','feeling','place'],['action'],['season','feeling']];
  const symbols={Where:'📍',Why:'❓',When:'📅',to:'→',do:'•',in:'◎',at:'📍',on:'⬆',there:'📍',else:'＋',Sounds:'👂',"It's":'•',very:'↑',city:'🏙',castle:'🏯',park:'🌳'};
  const art=new Map();
  for(const c of DEKIRU_DATA.cards)if(!art.has(c.english)&&c.image)art.set(c.english,CardSet.source(c));
@@ -74,6 +76,7 @@ function travel({section,menu,heading,body}){
   return {word,role,selectionKey,image:symbols[pic]&&pic!=="city"&&pic!=="park"&&pic!=="castle"?null:art.get(pic),symbol:symbol||'•'};
  }
  function lines(n){
+  if(model)return model.lines(n);
   const [pref,jp,spot,pic,prep]=places[destination];
   const dest=token(pref,'place','place',null,jp),site=token(spot,'place','place',pic);
   const v=w=>token(w,'verb'),s=w=>token(w,'subject'),t=token;
@@ -89,18 +92,18 @@ function travel({section,menu,heading,body}){
   }
  }
  function choices(){
-  const list=kind==='place'?places.map(p=>p[0]):kind==='action'?activities[index-2]:kind==='season'?['spring','summer','fall','winter']:impressions;
-  const current=kind==='place'?places[destination][0]:kind==='action'?chosen[index-2]:kind==='season'?season:feelings[index===4?1:0];
+  const list=model?model.options(kind):kind==='place'?places.map(p=>p[0]):kind==='action'?activities[index-2]:kind==='season'?['spring','summer','fall','winter']:impressions;
+  const current=model?model.values[kind]:kind==='place'?places[destination][0]:kind==='action'?chosen[index-2]:kind==='season'?season:feelings[index===4?1:0];
   const tray=panel.querySelector('.tray');
   tray.innerHTML=categories[index].map(k=>`<button class="role-${roles[k]}" data-kind="${k}" aria-pressed="${k===kind}">${labels[k]}</button>`).join('')+'<div class="rail">'+list.map((w,i)=>{
-   const pic=kind==='place'?null:art.get(w.split(' ').at(-1));
-   return `<button class="role-${roles[kind]}" data-pick="${i}" aria-pressed="${current===w}">${pic?'<img src="'+escape(pic)+'" alt="">':'<b>'+places[i][1]+'</b>'}<span>${w}</span></button>`;
+   const pic=model?model.preview(w):kind==='place'?null:art.get(w.split(' ').at(-1));
+   return `<button class="role-${roles[kind]}" data-pick="${i}" aria-pressed="${current===w}">${pic?'<img src="'+escape(pic)+'" alt="">':'<b>'+(model?model.symbol(w):places[i][1])+'</b>'}<span>${w}</span></button>`;
   }).join('')+'</div>';
   tray.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>select(b.dataset.kind));
   tray.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
    const i=+b.dataset.pick,w=list[i],rail=b.parentElement,x=rail.scrollLeft;
-   if(kind==='place'){destination=i;}else if(kind==='action')chosen[index-2]=w;else if(kind==='season')season=w;else feelings[index===4?1:0]=w;
-   renderRows();tray.querySelectorAll('[data-pick]').forEach(el=>el.setAttribute('aria-pressed',el===b));rail.scrollLeft=x;audio.speak(w,b);
+   if(model)model.pick(kind,w);else if(kind==='place'){destination=i;}else if(kind==='action')chosen[index-2]=w;else if(kind==='season')season=w;else feelings[index===4?1:0]=w;
+   renderRows();tray.querySelectorAll('[data-pick]').forEach(el=>el.setAttribute('aria-pressed',el===b));rail.scrollLeft=x;if(w!=="なし")audio.speak(model?model.voice(w):w,b);
   });
   const active=tray.querySelector('.rail [aria-pressed=true]');if(active)active.parentElement.scrollLeft=active.offsetLeft-20;
  }
@@ -109,21 +112,21 @@ function travel({section,menu,heading,body}){
  function renderRows(){
   audio.stop();
   const stage=panel.querySelector('.board'),rows=lines(index);
-  const row=i=>cards.row(rows[i],i===0?'?':i===2&&index===3?'!':'.');
+  const row=i=>cards.row(rows[i],model?model.lessons[index].rows[i].at(-1):i===0?'?':i===2&&index===3?'!':'.');
   stage.innerHTML='<div class="pair">'+row(0)+'<div class="answer">'+row(1)+(rows[2]?row(2):'')+'</div></div>';
   cards.bind(stage);mark();layout();
  }
  function layout(){
   const board=panel.querySelector('.board');if(!board)return;
   const pair=board.firstElementChild;
-  pair.classList.toggle('stack',board.clientWidth<1350||index!==0);
+  pair.classList.toggle('stack',board.clientWidth<1350||index!==0||!!model);
   cards.fit(board);
  }
  function show(n=-1){
   clear();index=n;
   const back='<button class="return" aria-label="戻る">◀</button>';
   if(n<0){
-   panel.innerHTML='<div class="tbar">'+back+'<h2>文で話そう</h2></div><div class="choices">'+titles.map((title,i)=>`<button><strong>${i+1}　${title}</strong>${lines(i).slice(0,2).map((r,j)=>'<span>'+r.map(x=>x.word).join(' ')+(j?'.':'?')+'</span>').join('')}</button>`).join('')+'</div>';
+   panel.innerHTML='<div class="tbar">'+back+'<h2>文で話そう</h2></div><div class="choices">'+titles.map((title,i)=>`<button><strong>${i+1}　${title}</strong>${lines(i).slice(0,2).map((r,j)=>'<span>'+r.map(x=>x.word).join(' ')+(model?model.lessons[i].rows[j].at(-1):(j?'.':'?'))+'</span>').join('')}</button>`).join('')+'</div>';
    panel.querySelectorAll('.choices button').forEach((b,i)=>b.onclick=()=>show(i));
   }else{
    kind=categories[n][0];
@@ -134,10 +137,10 @@ function travel({section,menu,heading,body}){
    speed.value=String(rate).replace(/^0\./,'.');speed.onchange=()=>rate=+speed.value;
    mute.onclick=()=>{sound=!sound;audio.stop();mute.setAttribute('aria-pressed',sound)};
    segments.onclick=()=>{split=!split;segments.setAttribute('aria-pressed',split)};
-   panel.querySelector('[data-prev]').onclick=()=>show((index+4)%5);
-   panel.querySelector('[data-next]').onclick=()=>show((index+1)%5);
+   panel.querySelector('[data-prev]').onclick=()=>show((index+titles.length-1)%titles.length);
+   panel.querySelector('[data-next]').onclick=()=>show((index+1)%titles.length);
    panel.querySelector('[data-full]').onclick=async()=>{if(document.fullscreenElement===panel)await document.exitFullscreen();else if(panel.classList.contains('wide'))panel.classList.remove('wide');else try{await panel.requestFullscreen()}catch{panel.classList.add('wide')}};
-   cards=SentenceCards.create({root:panel,resolveImage:t=>t.image,iconUrl:'../grade34/assets/ui/originals/読み上げボタン.svg',audio:{speak:audio.speak,sentence:(text,parts,b)=>audio.sentence(text,parts,b,split)},onSelect:select,contractions:{"it's":['It','is']},onLayout:layout});
+   cards=SentenceCards.create({root:panel,resolveImage:t=>t.image,iconUrl:'../grade34/assets/ui/originals/読み上げボタン.svg',audio:{speak:audio.speak,sentence:(text,parts,b)=>audio.sentence(text,parts,b,split)},onSelect:select,contractions:{"it's":['It','is'],"don't":['do','not'],"can't":['can','not'],"i'm":['I','am'],"i'd":['I','would']},onLayout:layout});
    renderRows();choices();observer=new ResizeObserver(layout);observer.observe(panel.querySelector('.board'));
   }
   panel.querySelector('.return').onclick=()=>{if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});panel.classList.remove('wide');if(n<0)close();else show()};
