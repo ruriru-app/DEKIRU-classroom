@@ -25,7 +25,7 @@ window.SpeechModel=(()=>{
   }
   for(const s of p.slots){
    if(!validId(s.id)||slots.has(s.id)||!steps.has(s.ownerStepId))errors.push('Invalid slot '+s.id);slots.add(s.id);
-   if(!['picture-card','country-search','list','my-words'].includes(s.inputType))errors.push('Invalid input type '+s.id);
+   if(!['picture-card','country-search','list','my-words','free-sentence'].includes(s.inputType))errors.push('Invalid input type '+s.id);
    if(!Array.isArray(p.choiceSets[s.choiceSetId]))errors.push('Missing choices '+s.id);
    if(s.allowMyWords&&!validId(s.myWordsGroupId))errors.push('Invalid MY WORDS group '+s.id);
   }
@@ -79,13 +79,17 @@ window.SpeechModel=(()=>{
   const step=stepFor(p,stepId);if(!step)return [];
   return active(step,state).map(sentence=>{
    const tokens=sentence.tokens.filter(t=>!t.slotId||slotActive(slotFor(p,t.slotId),state)).filter(t=>includeEmptySlots||!t.slotId||!slotFor(p,t.slotId)?.optional||state.slotValues[t.slotId]).map((t,index)=>{
-    const value=t.slotId?state.slotValues[t.slotId]:null;
+    const slot=t.slotId?slotFor(p,t.slotId):null,value=slot?state.slotValues[t.slotId]:null;
     const linked=t.wordByChoice?.values?.[state.slotValues[t.wordByChoice.slotId]?.id],raw=value?.insertText??linked??t.word??'',word=index===0?raw.replace(/^./,c=>c.toUpperCase()):raw;
-    const placeholder=!!(t.slotId&&slotFor(p,t.slotId)?.optional&&!value);
-    return {word,role:t.role||'neutral',speech:value?.speechText||t.speech||word,cardId:value?.cardRef||t.cardRef||'',imageUrl:value?.imageUrl||t.imageUrl||'',symbol:placeholder?'＋':t.symbol||'',selectionKey:t.slotId&&t.editable!==false?t.slotId:'',...(placeholder?{placeholder:true}:{}),...(t.imageTone==='sepia'?{imageTone:'sepia'}:{})};
+    const placeholder=!!(slot?.optional&&!value);
+    return {word,role:t.role||'neutral',speech:value?.speechText||t.speech||word,cardId:value?.cardRef||t.cardRef||'',imageUrl:value?.imageUrl||t.imageUrl||'',symbol:placeholder?'＋':t.symbol||'',selectionKey:t.slotId&&t.editable!==false?t.slotId:'',...(placeholder?{placeholder:true,placeholderLabel:slot.placeholderLabel||'何を？'}:{}),...(t.imageTone==='sepia'?{imageTone:'sepia'}:{})};
    });
-   return {id:sentence.id,stepId,tokens,text:tokens.filter(t=>!t.placeholder).map(t=>t.word).join(' ')+(sentence.punctuation||''),parts:tokens.filter(t=>!t.placeholder).map(t=>t.speech),punctuation:sentence.punctuation||''};
-  });
+   const filled=tokens.filter(t=>!t.placeholder),content=filled.map(t=>t.word).join(' ');
+   const incomplete=sentence.omitIfIncomplete&&sentence.tokens.some(t=>t.slotId&&!state.slotValues[t.slotId]);
+   let punctuation=sentence.punctuation||'';
+   if(sentence.finishFreeSentence&&content&&!/[.!?…。！？]["'”’)\]]*$/.test(content))punctuation='.';
+   return {id:sentence.id,stepId,tokens,text:incomplete?'':content+punctuation,parts:filled.map(t=>t.speech),punctuation};
+  }).filter(sentence=>includeEmptySlots||sentence.text);
  }
  function summary(p,state){const map=new Map(p.steps.filter(s=>s.required||state.optionalEnabled[s.id]).flatMap(s=>stepSentences(p,state,s.id)).map(s=>[s.id,s]));return state.sentenceOrder.filter(id=>map.has(id)).map(id=>map.get(id));}
  function summaryText(p,state){return summary(p,state).map(({text})=>text).join('\n');}
@@ -149,6 +153,7 @@ window.SpeechModel=(()=>{
  function reconcile(p,saved){
   const state=initialState(p),warnings=[];
   if(!saved||typeof saved!=='object'||saved.schemaVersion!==1||saved.unitId!==p.unitId)throw new Error('保存形式またはUnitが一致しません。');
+  saved=p.migrateSaved?.(saved)||saved;
   for(const group of Object.keys(state.myWords)){const seen=new Set();state.myWords[group]=(Array.isArray(saved.myWords?.[group])?saved.myWords[group]:[]).filter(w=>{if(!w||!validId(w.id)||seen.has(w.id)||!text(w.text)){warnings.push('無効な追加語を除外しました。');return false;}seen.add(w.id);return true;}).map(w=>({id:w.id,text:w.text.trim()}));}
   for(const slot of p.slots.filter(s=>!s.choiceIdsByParent).concat(p.slots.filter(s=>s.choiceIdsByParent))){if(!own(saved.slotValues,slot.id))continue;if(slot.optional&&saved.slotValues[slot.id]===null){state.slotValues[slot.id]=null;continue;}const value=canonical(p,state,slot,saved.slotValues[slot.id],true);if(value)state.slotValues[slot.id]=value;else warnings.push('無効な選択を初期値に戻しました。');}
   for(const step of p.steps){if(step.variants?.some(v=>v.id===saved.stepVariants?.[step.id]))state.stepVariants[step.id]=saved.stepVariants[step.id];if(!step.required&&typeof saved.optionalEnabled?.[step.id]==='boolean')state.optionalEnabled[step.id]=saved.optionalEnabled[step.id];}

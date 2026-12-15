@@ -20,6 +20,7 @@ window.SpeechInputs=(()=>{
     const selected=state.slotValues[s.id],missing=!items.some(c=>c.id===selected?.id);
     return '<label>候補のリスト<select data-choice-list aria-label="候補のリスト">'+(missing?'<option value="" disabled selected>作文中：'+esc(selected?.insertText||'')+'</option>':'')+items.map(c=>'<option value="'+esc(c.id)+'" data-choice-kind="'+c.kind+'"'+(selected?.id===c.id?' selected':'')+'>'+esc(c.label)+'</option>').join('')+'</select></label><div class="speech-list-words">'+items.filter(c=>c.kind==='custom').map(c=>'<span>'+esc(c.label)+wordActions(c.id)+'</span>').join('')+'</div>';
    }
+   if(s.inputType==='free-sentence'&&!items.length)return '';
    return '<div class="speech-candidates">'+(items.length?items.map(c=>'<div class="speech-candidate"><button type="button" data-speech-choice="'+esc(c.id)+'" data-choice-kind="'+(c.kind||'choice')+'" aria-pressed="'+(state.slotValues[s.id]?.id===c.id)+'">'+(c.imageUrl?'<img src="'+esc(c.imageUrl)+'" alt="">':'')+'<span>'+esc(c.label)+'</span></button>'+(c.kind==='custom'?wordActions(c.id):'')+'</div>').join(''):'<p>'+ (s.inputType==='country-search'?'見つかりません。別の国名で検索してください。':'まだ候補がありません。「＋ ほかの言葉」から追加できます。')+'</p>')+'</div>';
   }
   function render(id){
@@ -27,8 +28,14 @@ window.SpeechInputs=(()=>{
    if(current!==id||!getState().ui.inputOpen)editing=null;current=id;const s=slot(),state=getState();root.hidden=!s;if(!s){viewKey='';root.replaceChildren();return;}
    const filter=filterFor(s,state),filters=filtersFor(s,state);
    viewKey=JSON.stringify([id,filter,s.choiceIdsByParent?state.slotValues[s.choiceIdsByParent.slotId]?.id||'':'']);
-   root.innerHTML='<div data-speech-inputs>'+ (s.inputType==='country-search'?'<label>国名を検索<input data-country-search aria-label="国名を検索" placeholder="日本語・かな・英語" value="'+esc(state.drafts[id]?.search||'')+'"></label>':'<div class="speech-filters">'+filters.map(f=>'<button type="button" data-filter="'+esc(f)+'" aria-pressed="'+(filter===f)+'">'+esc(f)+'</button>').join('')+'</div>')+(state.ui.inputOpen&&s.allowMyWords?'<form data-word-form class="speech-word-form"><h3>'+(editing?'追加した言葉を編集する':'ほかの言葉を追加する')+'</h3><label>英語を入力<input data-word-input aria-label="英語を入力" value="'+esc(editing?editing.text:state.drafts[id]?.text||'')+'"></label><p>'+esc(s.hint)+'</p><p data-input-message role="status">1～200文字で入力できます。</p><div><button type="submit">'+(editing?'更新':'追加する')+'</button> <button type="button" data-cancel-word>キャンセル</button></div></form>':'<div class="speech-picker">'+(s.allowMyWords?'<button type="button" class="speech-add-word" data-add-word>＋ ほかの言葉</button>':'')+'<div data-candidate-host>'+list()+'</div></div>')+'</div>';
-   if(s.optional){const info=document.createElement('div');info.className='speech-optional-object';info.innerHTML='<span>何を？（追加は任意）</span><button type="button" data-clear-slot'+(!state.slotValues[id]?' disabled':'')+'>何を？を外す</button>';root.querySelector('[data-speech-inputs]').prepend(info);}
+   const wholeSentence=s.inputType==='free-sentence';
+   const filtersHtml=wholeSentence?'':s.inputType==='country-search'?'<label>国名を検索<input data-country-search aria-label="国名を検索" placeholder="日本語・かな・英語" value="'+esc(state.drafts[id]?.search||'')+'"></label>':'<div class="speech-filters">'+filters.map(f=>'<button type="button" data-filter="'+esc(f)+'" aria-pressed="'+(filter===f)+'">'+esc(f)+'</button>').join('')+'</div>';
+   const title=wholeSentence?(editing?'英語の文を編集する':'英語の文を入れる'):(editing?'追加した言葉を編集する':'ほかの言葉を追加する');
+   const content=state.ui.inputOpen&&s.allowMyWords?
+    '<form data-word-form class="speech-word-form"><h3>'+title+'</h3><label>英語を入力<input data-word-input aria-label="英語を入力" value="'+esc(editing?editing.text:state.drafts[id]?.text||'')+'"></label><p>'+esc(s.hint)+'</p><p data-input-message role="status">1～200文字で入力できます。</p><div><button type="submit">'+(editing?'更新':'追加する')+'</button> <button type="button" data-cancel-word>キャンセル</button></div></form>':
+    '<div class="speech-picker">'+(s.allowMyWords?'<button type="button" class="speech-add-word" data-add-word>＋ '+(wholeSentence?'英語の文を入れる':'ほかの言葉')+'</button>':'')+'<div data-candidate-host>'+list()+'</div></div>';
+   root.innerHTML='<div data-speech-inputs>'+filtersHtml+content+'</div>';
+   if(s.optional&&s.defaultValue===null){const info=document.createElement('div');info.className='speech-optional-object';info.innerHTML=(wholeSentence?'':'<span>何を？（追加は任意）</span>')+'<button type="button" data-clear-slot'+(!state.slotValues[id]?' disabled':'')+'>'+(wholeSentence?'文を外す':'何を？を外す')+'</button>';root.querySelector('[data-speech-inputs]').prepend(info);}
    const nextList=root.querySelector('.speech-candidates');if(nextList)nextList.scrollLeft=listPositions.get(viewKey)||0;
   }
   function click(e){const b=e.target.closest('button');if(!b)return;

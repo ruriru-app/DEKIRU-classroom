@@ -193,82 +193,232 @@ window.SpeechPresets=(()=>{
   return {schemaVersion:1,unitId:'nh5:7',book:'nh5',unit:7,title:'Welcome to Japan!',steps,slots,choiceSets,
    contractions:{"it's":['It','is']}};
  }
+ // Map drafts from the original two-line "したこと" editor to the new sentence steps.
+ function migrateGrade6unit7(saved,choiceSets){
+  if(!Object.hasOwn(saved.slotValues||{},'experience'))return saved;
+
+  const {experience,experience2,favorite,...slotValues}=saved.slotValues;
+  const {experiences,...stepVariants}=saved.stepVariants||{};
+  const {favorite:addFavorite,closing,...optionalEnabled}=saved.optionalEnabled||{};
+  const myWords={...saved.myWords},drafts={...saved.drafts},ui={...saved.ui};
+  const migrated={...saved,slotValues,stepVariants,optionalEnabled,myWords,drafts,ui,sentenceOrder:[]};
+  const freeSentences=[];
+
+  const fullSentence=value=>/[.!?]$/.test(value)?value:value+'.';
+  const text=value=>typeof value==='string'?value.trim():'';
+  const split=(value,isFavorite)=>{
+   const phrase=text(value).replace(/[.!?]$/,'');
+   if(!phrase)return null;
+   if(isFavorite)return {group:'enjoyed',phrase};
+   const place=phrase.match(/^went to (.+)$/i);
+   if(place)return {group:'destination',phrase:place[1]};
+   const action=phrase.match(/^(saw|ate|had|made|played|enjoyed|watched) (.+)$/i);
+   return action?{group:action[1].toLowerCase(),phrase:action[2]}:null;
+  };
+  function word(group,phrase){
+   const list=myWords[group]=myWords[group]||[];
+   const known=list.find(item=>item.text===phrase);
+   if(known)return {kind:'custom',id:known.id};
+   const id='legacy-'+list.length;
+   list.push({id,text:phrase});
+   return {kind:'custom',id};
+  }
+  function move(selection,isFavorite=false){
+   const value=text(selection?.insertText);
+   if(!value)return null;
+   const parts=split(value,isFavorite);
+   const group=parts?.group;
+   let stepId,slotId;
+   if(group==='destination'&&!slotValues.destination){
+    stepId='place';slotId='destination';
+   }else if(group&&group!=='destination'){
+    stepId=isFavorite||stepVariants.activity?'another-activity':'activity';
+    if(!stepVariants[stepId]){
+     slotId=stepId+'-'+group;
+     stepVariants[stepId]=group;
+     if(stepId==='another-activity')optionalEnabled[stepId]=true;
+    }
+   }
+   if(!slotId){
+    freeSentences.push(fullSentence((isFavorite?'I enjoyed ':'We ')+value));
+    return {stepId:'free',slotId:'free-sentence'};
+   }
+   const choices=choiceSets[group==='destination'?'destinations':group];
+   const choice=choices.find(item=>item.insertText===parts.phrase);
+   slotValues[slotId]=choice?{kind:'choice',id:choice.id}:word(group,parts.phrase);
+   return {stepId,slotId};
+  }
+
+  const first=move(experience),second=experiences==='two'?move(experience2):null;
+  const extra=addFavorite?move(favorite,true):null;
+  // Leave newly required details for the student to fill if the earlier draft had no match.
+  if(!slotValues.destination)slotValues.destination=null;
+  if(!stepVariants.activity)slotValues['activity-saw']=null;
+  if(freeSentences.length){
+   const combined=freeSentences.join(' ');
+   for(const line of freeSentences)if([...line].length<=200)word('free-sentence',line);
+   const firstValid=freeSentences.find(line=>[...line].length<=200);
+   if(firstValid){
+    slotValues['free-sentence']=word('free-sentence',[...combined].length<=200?combined:firstValid);
+    optionalEnabled.free=true;
+   }
+  }
+
+  for(const [legacyId,isFavorite] of [['experience',false],['experience2',false],['favorite',true]]){
+   const knownWords=Array.isArray(saved.myWords?.[legacyId])?saved.myWords[legacyId]:[];
+   for(const {text:value} of knownWords.filter(item=>item&&typeof item.text==='string')){
+    const parts=split(value,isFavorite);
+    if(parts)word(parts.group,parts.phrase);
+    else if(text(value)&&[...fullSentence('We '+text(value))].length<=200)word('free-sentence',fullSentence('We '+text(value)));
+   }
+  }
+
+  if(ui.stepId==='experiences')Object.assign(ui,(ui.slotId==='experience2'?second:first)||{stepId:'activity'});
+  if(ui.stepId==='favorite')Object.assign(ui,extra||{stepId:'another-activity'});
+  if(ui.stepId==='closing')ui.stepId='summary';
+  return migrated;
+ }
  function grade6unit7(catalog){
-  const cards=(entries)=>entries.map(([ref,id,phrase,category])=>
+  const cards=(entries,category)=>entries.map(([ref,id,phrase])=>
    catalog.card(ref,{id,label:phrase,insertText:phrase,speechText:phrase,category})||c(id,phrase,phrase,category));
   const memories=cards([
-   ['school_event_002','school-trip','our school trip','学校行事'],
-   ['school_event_001','field-trip','our field trip','学校行事'],
-   ['school_event_008','sports-day','our sports day','学校行事'],
-   ['school_event_006','music-festival','our music festival','学校行事'],
-   ['school_event_005','drama-festival','our drama festival','学校行事'],
-   ['school_event_003','chorus-contest','our chorus contest','学校行事'],
-   ['school_event_007','school-festival','our school festival','学校行事'],
-   ['school_event_016','nature-camp','our outdoor camp','学校行事']
-  ]);
-  const experiences=cards([
-   ['past_action_002','went-kyoto','went to Kyoto','行った場所'],
-   ['past_action_002','went-nara','went to Nara','行った場所'],
-   ['town_004','went-museum','went to a museum','行った場所'],
-   ['town_018','went-aquarium','went to an aquarium','行った場所'],
-   ['town_020','went-zoo','went to the zoo','行った場所'],
-   ['town_016','saw-temples','saw many temples','見たもの'],
-   ['animal_040','saw-dinosaurs','saw dinosaurs','見たもの'],
-   ['sea_animal_004','saw-turtles','saw sea turtles','見たもの'],
-   ['food_003','ate-curry','ate curry and rice','食べたもの'],
-   ['meal_002','had-lunch','had lunch together','食べたもの'],
-   ['sport_006','played-soccer','played soccer','したこと'],
-   ['activity_022','played-dodgeball','played dodgeball','したこと'],
-   ['school_event_008','ran-relay','ran in a relay','したこと'],
-   ['school_event_003','sang-together','sang together','したこと'],
-   ['activity_001','went-camping','went camping','したこと']
-  ]);
+   ['school_event_002','school-trip','our school trip'],
+   ['school_event_001','field-trip','our field trip'],
+   ['school_event_008','sports-day','our sports day'],
+   ['school_event_006','music-festival','our music festival'],
+   ['school_event_005','drama-festival','our drama festival'],
+   ['school_event_003','chorus-contest','our chorus contest'],
+   ['school_event_007','school-festival','our school festival'],
+   ['school_event_016','nature-camp','our outdoor activities']
+  ],'学校行事');
+  const destinations=cards([
+   ['past_action_002','went-kyoto','Kyoto'],
+   ['past_action_002','went-nara','Nara'],
+   ['town_004','went-museum','a museum'],
+   ['town_018','went-aquarium','an aquarium'],
+   ['town_020','went-zoo','the zoo'],
+   ['nature_005','went-mountains','the mountains'],
+   ['nature_009','went-beach','the beach']
+  ],'行った場所');
   const impressions=cards([
-   ['impression_006','fantastic','fantastic','感想'],
-   ['impression_018','fun','fun','感想'],
-   ['impression_013','exciting','exciting','感想'],
-   ['impression_012','interesting','interesting','感想'],
-   ['impression_007','wonderful','wonderful','感想'],
-   ['impression_002','great','great','感想'],
-   ['impression_019','special','special','感想']
-  ]);
-  const favorites=cards([
-   ['town_025','bus-ride','the bus ride','楽しかったこと'],
-   ['sport_006','playing-soccer','playing soccer','楽しかったこと'],
-   ['activity_022','playing-dodgeball','playing dodgeball','楽しかったこと'],
-   ['school_event_003','singing','singing with my friends','楽しかったこと'],
-   ['activity_002','dancing','dancing','楽しかったこと'],
-   ['activity_001','camping','camping','楽しかったこと'],
-   ['activity_004','hiking','hiking','楽しかったこと']
-  ]);
-  const choiceSets={memories,experiences,impressions,favorites};
-  const slot=(id,ownerStepId,choiceSetId,initial,hint)=>({id,ownerStepId,inputType:'picture-card',choiceSetId,
-   defaultValue:selection(choiceSets[choiceSetId].find(choice=>choice.id===initial)),allowMyWords:true,myWordsGroupId:id,hint});
+   ['impression_006','fantastic','fantastic'],
+   ['impression_018','fun','fun'],
+   ['impression_013','exciting','exciting'],
+   ['impression_012','interesting','interesting'],
+   ['impression_007','wonderful','wonderful'],
+   ['impression_002','great','great'],
+   ['impression_019','special','special']
+  ],'感想');
+  const weather=cards([
+   ['weather_001','sunny','sunny'],
+   ['weather_002','cloudy','cloudy'],
+   ['weather_003','windy','windy'],
+   ['weather_004','rainy','rainy'],
+   ['weather_005','snowy','snowy'],
+   ['weather_006','cold','cold'],
+   ['weather_007','warm','warm'],
+   ['weather_008','hot','hot'],
+   ['weather_009','humid','humid']
+  ],'天気');
+  const choiceSets={
+   memories,destinations,impressions,weather,free:[],
+   saw:cards([
+    ['town_016','saw-temples','many temples'],
+    ['animal_040','saw-dinosaurs','dinosaurs'],
+    ['sea_animal_004','saw-turtles','sea turtles'],
+    ['town_014','saw-castle','a castle']
+   ],'見たもの'),
+   ate:cards([
+    ['food_003','ate-curry','curry and rice'],
+    ['food_013','ate-fried-chicken','fried chicken'],
+    ['food_022','ate-ramen','ramen'],
+    ['food_025','ate-sushi','sushi']
+   ],'食べたもの'),
+   had:cards([
+    ['meal_002','had-lunch','lunch together'],
+    ['meal_003','had-dinner','dinner together'],
+    ['meal_005','had-snack','a snack']
+   ],'食事や体験'),
+   made:cards([
+    ['food_003','made-curry','curry and rice'],
+    ['food_002','made-rice-balls','rice balls'],
+    ['food_007','made-sandwiches','sandwiches'],
+    ['activity_007','made-picture','a picture']
+   ],'作ったもの'),
+   played:cards([
+    ['sport_006','played-soccer','soccer'],
+    ['activity_022','played-dodgeball','dodgeball'],
+    ['activity_016','played-tag','tag'],
+    ['instrument_004','played-piano','the piano']
+   ],'した遊び・スポーツ・演奏'),
+   enjoyed:cards([
+    ['town_025','bus-ride','the bus ride'],
+    ['sport_006','playing-soccer','playing soccer'],
+    ['activity_022','playing-dodgeball','playing dodgeball'],
+    ['school_event_003','singing','singing with my friends'],
+    ['activity_002','dancing','dancing'],
+    ['activity_001','camping','camping'],
+    ['activity_004','hiking','hiking']
+   ],'楽しんだこと'),
+   watched:cards([
+    ['activity_013','watched-movie','a movie'],
+    ['school_event_005','watched-play','a play'],
+    ['annual_event_007','watched-fireworks','fireworks'],
+    ['item_017','watched-tv','TV']
+   ],'見たもの')
+  };
+  const verbs=['saw','ate','had','made','played','enjoyed','watched'];
+  const hints={
+   saw:'見たものを入力しよう。例：a rainbow',
+   ate:'食べたものを入力しよう。例：ice cream',
+   had:'食事や体験を入力しよう。例：a picnic',
+   made:'作ったものを入力しよう。例：a video',
+   played:'遊びやスポーツ、楽器を入力しよう。例：basketball',
+   enjoyed:'楽しんだことを名詞や -ing の形で入力しよう。例：talking with my friends',
+   watched:'見たものを入力しよう。例：a soccer game'
+  };
+  const impressionHint='感想を表す英語を入力しよう。例：fun / very exciting';
+  const slot=(id,ownerStepId,choiceSetId,hint,group=id)=>({id,ownerStepId,inputType:'picture-card',choiceSetId,
+   defaultValue:selection(choiceSets[choiceSetId][0]),allowMyWords:true,myWordsGroupId:group,hint});
   const slots=[
-   slot('memory','memory','memories','school-trip','学校行事などを英語で入力しよう。例：our school trip / our sports day'),
-   slot('experience','experiences','experiences','went-kyoto','We のあとに続く、したことを英語で入力しよう。例：went to Kyoto'),
-   slot('experience2','experiences','experiences','saw-temples','もう1つのしたことを、過去形の動詞から入力しよう。例：saw many temples'),
-   slot('impression','impression','impressions','fantastic','感想を表す英語を入力しよう。例：fun / very exciting'),
-   slot('favorite','favorite','favorites','bus-ride','I enjoyed のあとに続く名詞や -ing の形を入力しよう。例：the bus ride / talking with my friends')
+   slot('memory','memory','memories','学校行事などを英語で入力しよう。例：our school trip / our sports day'),
+   {...slot('destination','place','destinations','場所の名前を英語で入力しよう。例：Kyoto / the science museum'),
+    optional:true,placeholderLabel:'どこ？'},
+   ...verbs.map(verb=>({...slot('activity-'+verb,'activity',verb,hints[verb],verb),optional:true})),
+   ...verbs.map(verb=>slot('another-activity-'+verb,'another-activity',verb,hints[verb],verb)),
+   slot('impression','impression','impressions',impressionHint),
+   {...slot('impression2','another-impression','impressions',impressionHint,'impression'),defaultValue:selection(impressions[1])},
+   slot('weather','weather','weather','天気を表す英語を入力しよう。例：sunny / very cold'),
+   {id:'free-sentence',ownerStepId:'free',inputType:'free-sentence',choiceSetId:'free',defaultValue:null,optional:true,
+    allowMyWords:true,myWordsGroupId:'free-sentence',placeholderLabel:'英語の文を入れる',
+    hint:'伝えたいことを英語の文で入力しよう。例：I took many pictures.'}
   ];
-  const pictures={memory:'school_event_012',We:'person_005',I:'person_001',enjoyed:'past_action_006'};
+  const pictures={memory:'school_event_012',We:'person_005',went:'past_action_002',saw:'past_action_003',ate:'past_action_001',
+   had:'past_action_004',made:'past_action_005',played:'past_action_007',enjoyed:'past_action_006',watched:'past_action_008'};
   const w=(word,role)=>({word,role,cardRef:pictures[word]||''});
   const s=(slotId,role)=>({slotId,role,editable:true});
-  const sentence=(id,tokens)=>({id,tokens,punctuation:'.'});
-  const step=(id,label,required,tokens)=>({id,label,required,sentences:[sentence(id+'.main',tokens)]});
-  const firstExperience=sentence('experiences.main',[w('We','subject'),s('experience','verb')]);
-  const secondExperience=sentence('experiences.more',[w('We','subject'),s('experience2','verb')]);
+  const sentence=(stepId,tokens)=>({id:stepId+'.main',tokens,punctuation:'.'});
+  const step=(id,label,required,tokens)=>({id,label,required,sentences:[sentence(id,tokens)]});
+  const activity=(id,label,required,defaultVariantId)=>({id,label,required,sentences:[],defaultVariantId,
+   variants:verbs.map(verb=>({id:verb,label:verb,sentences:[
+    {...sentence(id,[w('We','subject'),w(verb,'verb'),s(id+'-'+verb,'object')]),omitIfIncomplete:true}
+   ]}))});
   const steps=[
    step('memory','いちばんの思い出',true,[w('My','subject'),w('best','adjective'),w('memory','subject'),w('is','verb'),s('memory','object')]),
-   {id:'experiences',label:'したこと',required:true,sentences:[],defaultVariantId:'two',variants:[
-    {id:'one',label:'1文',sentences:[firstExperience]},
-    {id:'two',label:'2文',sentences:[firstExperience,secondExperience]}
+   {id:'place',label:'行った場所',required:true,sentences:[
+    {...sentence('place',[w('We','subject'),w('went','verb'),w('to','place'),s('destination','place')]),omitIfIncomplete:true}
    ]},
+   activity('activity','したこと',true,'saw'),
    step('impression','感想',true,[w('It','subject'),w('was','verb'),s('impression','adjective')]),
-   step('favorite','特に楽しかったこと',false,[w('I','subject'),w('enjoyed','verb'),s('favorite','object')]),
-   step('closing','終わりのあいさつ',false,[w('Thank','verb'),w('you','object'),w('for','neutral'),w('listening','object')])
+   activity('another-activity','もう一つしたこと',false,'ate'),
+   step('another-impression','もう一つの感想',false,[w('It','subject'),w('was','verb'),s('impression2','adjective')]),
+   step('weather','天気',false,[w('The','subject'),w('weather','subject'),w('was','verb'),s('weather','adjective')]),
+   {id:'free',label:'自由に文を書く',required:false,sentences:[
+    {...sentence('free',[s('free-sentence','neutral')]),punctuation:'',finishFreeSentence:true}
+   ]}
   ];
-  return {schemaVersion:1,unitId:'nh6:7',book:'nh6',unit:7,title:'My Best Memory',steps,slots,choiceSets,contractions:{}};
+  return {schemaVersion:1,unitId:'nh6:7',book:'nh6',unit:7,title:'My Best Memory',steps,slots,choiceSets,contractions:{},
+   migrateSaved:saved=>migrateGrade6unit7(saved,choiceSets)};
  }
  const registry=[
   {book:'nh5',unit:5,title:"Let's go to the zoo.",factory:grade5unit5},

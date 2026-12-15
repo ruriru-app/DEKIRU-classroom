@@ -58,7 +58,7 @@ test('the optional Grade 5 enjoy sentence appears before the impression and can 
   assert.equal(model.summaryText(grade5, state).split('\n').length, 4);
 });
 
-test('Grade 6 can introduce a school memory with two past-tense details or just one', () => {
+test('Grade 6 has four required sentences and separate place and activity cards', () => {
   let state = model.initialState(grade6);
   assert.equal(model.summaryText(grade6, state), [
     'My best memory is our school trip.',
@@ -66,9 +66,69 @@ test('Grade 6 can introduce a school memory with two past-tense details or just 
     'We saw many temples.',
     'It was fantastic.'
   ].join('\n'));
-  state = update(grade6, state, {type:'select', slotId:'memory', selection:{kind:'choice', id:'sports-day'}});
-  state = update(grade6, state, {type:'ui', patch:{stepId:'experiences'}});
-  state = update(grade6, state, {type:'variant', stepId:'experiences', variantId:'one'});
-  state = update(grade6, state, {type:'select', slotId:'experience', selection:{kind:'choice', id:'ran-relay'}});
-  assert.equal(model.summaryText(grade6, state), 'My best memory is our sports day.\nWe ran in a relay.\nIt was fantastic.');
+  assert.equal(grade6.steps.filter(step => step.required).map(step => step.label).join(' / '),
+    'いちばんの思い出 / 行った場所 / したこと / 感想');
+  for (const id of ['activity', 'another-activity']) {
+    const variants = grade6.steps.find(step => step.id === id).variants;
+    assert.equal(variants.map(variant => variant.id).join(' '), 'saw ate had made played enjoyed watched');
+    for (const {id:verb} of variants) {
+      const cards = model.choicesFor(grade6, state, id + '-' + verb);
+      assert.ok(cards.length >= 3 && cards.every(card => card.imageUrl), verb);
+    }
+  }
+  state = update(grade6, state, {type:'select', slotId:'memory', selection:{kind:'choice', id:'nature-camp'}});
+  state = update(grade6, state, {type:'ui', patch:{stepId:'place'}});
+  state = update(grade6, state, {type:'select', slotId:'destination', selection:{kind:'choice', id:'went-aquarium'}});
+  state = update(grade6, state, {type:'ui', patch:{stepId:'activity'}});
+  state = update(grade6, state, {type:'variant', stepId:'activity', variantId:'watched'});
+  state = update(grade6, state, {type:'select', slotId:'activity-watched', selection:{kind:'choice', id:'watched-fireworks'}});
+  assert.equal(model.summaryText(grade6, state), [
+    'My best memory is our outdoor activities.', 'We went to an aquarium.', 'We watched fireworks.', 'It was fantastic.'
+  ].join('\n'));
+});
+
+test('Grade 6 can add another activity, another impression, weather and an independent sentence', () => {
+  let state = model.initialState(grade6);
+  for (const stepId of ['another-activity', 'another-impression', 'weather', 'free']) {
+    state = update(grade6, state, {type:'optional', stepId, enabled:true});
+  }
+  state = update(grade6, state, {type:'variant', stepId:'another-activity', variantId:'played'});
+  state = update(grade6, state, {type:'ui', patch:{stepId:'weather'}});
+  state = update(grade6, state, {type:'select', slotId:'weather', selection:{kind:'choice', id:'windy'}});
+  assert.equal(model.summaryText(grade6, state).split('\n').slice(4).join('\n'),
+    'We played soccer.\nIt was fun.\nThe weather was windy.');
+  assert.ok(!grade6.steps.some(step => step.id === 'closing'));
+
+  state = update(grade6, state, {type:'ui', patch:{stepId:'free'}});
+  state = update(grade6, state, {type:'add-word', slotId:'free-sentence', id:'free-one', text:'We took pictures'});
+  assert.match(model.summaryText(grade6, state), /We took pictures\.$/u);
+  state = update(grade6, state, {type:'edit-word', slotId:'free-sentence', id:'free-one', text:'Did you take any pictures?'});
+  assert.match(model.summaryText(grade6, state), /Did you take any pictures\?$/u);
+  assert.equal(model.summaryText(grade6, model.reconcile(grade6, state).state), model.summaryText(grade6, state));
+  state = update(grade6, state, {type:'optional', stepId:'free', enabled:false});
+  assert.equal(model.summaryText(grade6, state).split('\n').length, 7);
+});
+
+test('Grade 6 restores legacy selections and keeps unsupported saved text in the free line', () => {
+  const legacy={
+    schemaVersion:1,unitId:'nh6:7',
+    slotValues:{
+      memory:{kind:'choice',id:'nature-camp'},
+      experience:{kind:'choice',id:'went-nara',insertText:'went to Nara'},
+      experience2:{kind:'choice',id:'ran-relay',insertText:'ran in a relay'},
+      impression:{kind:'choice',id:'exciting'},
+      favorite:{kind:'choice',id:'hiking',insertText:'hiking'}
+    },
+    stepVariants:{experiences:'two'},optionalEnabled:{favorite:true,closing:true},
+    sentenceOrder:['memory.main','experiences.main','experiences.more','impression.main','favorite.main','closing.main'],
+    ui:{stepId:'experiences',slotId:'experience2'}
+  };
+  const {state,warnings}=model.reconcile(grade6,legacy);
+  assert.equal(warnings.length,0);
+  assert.equal(model.summaryText(grade6,state), [
+    'My best memory is our outdoor activities.', 'We went to Nara.',
+    'It was exciting.', 'We enjoyed hiking.', 'We ran in a relay.'
+  ].join('\n'));
+  assert.equal(state.ui.stepId,'free');
+  assert.equal(model.summaryText(grade6, model.reconcile(grade6, state).state),model.summaryText(grade6,state));
 });
