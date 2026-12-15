@@ -1,0 +1,32 @@
+.nhe-content:has(.travel7:not([hidden])){padding:10px;overflow:hidden}
+.travel7{height:calc(100dvh - 170px);min-height:390px;display:flex;flex-direction:column;gap:7px;color:#534943}
+.travel7:fullscreen,.travel7.wide{position:fixed;inset:0;height:100dvh;background:white;z-index:9999;padding:12px}
+.travel7 .tbar,.travel7 .sub{display:flex;align-items:center;gap:5px}
+.travel7 button,.travel7 select{cursor:pointer;color:inherit;font:inherit}
+.travel7 .tbar>b,.travel7 .tray button{border:2px solid var(--role-color);background:var(--role-bg);border-radius:9px;padding:6px;text-align:center}
+.travel7 .tbar>b{flex:1;white-space:nowrap;font-size:clamp(12px,1vw,19px);padding:10px 0}
+.travel7 .controls{width:116px;font-size:13px;text-align:center}
+.travel7 .controls button,.travel7 .sub button,.travel7 .return{border:0;background:#dceffc;border-radius:8px;margin:1px;padding:5px 9px}
+.travel7 .controls [aria-pressed=false]{background:#eee;color:#777}
+.travel7 .controls select{width:100%;border:1px solid #ddd;border-radius:6px}
+.travel7 .return{width:44px;height:44px;font-size:22px}
+.travel7 .sub{font-size:14px}
+.travel7 .sub span{margin-left:auto;color:#71665d}
+.travel7 .board{min-height:0;flex:1;display:grid;place-items:center;overflow:hidden;border:1px solid #eee5dc;border-radius:14px;background:#fffdfb}
+.travel7 .pair,.travel7 .answer{display:flex;align-items:center;gap:18px;width:max-content}
+.travel7 .pair:not(.stack) .answer{border-left:2px solid #ebe5df;padding-left:18px}
+.travel7 .stack{flex-direction:column}
+.travel7 .target{background:var(--role-bg);box-shadow:0 0 0 4px var(--role-color)}
+.travel7 .tray{border:1px solid #e6ded6;border-radius:14px;padding:6px}
+.travel7 .tray button{font-size:14px;background:white;margin-right:5px;border-radius:24px;padding:4px 12px}
+.travel7 .tray [aria-pressed=true]{background:var(--role-bg);box-shadow:inset 0 0 0 2px var(--role-color)}
+.travel7 .rail{position:relative;display:flex;overflow-x:auto;padding:5px 0 1px;scrollbar-width:thin}
+.travel7 .rail button{flex:none;display:grid;place-items:center;min-width:72px;border-radius:9px;padding:3px 6px;font-size:13px}
+.travel7 .rail img,.travel7 .rail b{height:clamp(42px,7vh,82px);width:auto;object-fit:contain;display:grid;place-items:center;font-size:19px}
+.travel7 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:12px;overflow:auto}
+.travel7 .choices button{background:white;border:2px solid #e7ded8;border-radius:18px;padding:16px;text-align:left;box-shadow:0 5px 12px #5643350c}
+.travel7 .choices span{display:block;margin-top:6px;font-size:19px}
+.travel7 .choices button:hover,.travel7 .tray button:hover{background:#f0f8ff}
+@media(max-width:1050px){.travel7 .tbar{flex-wrap:wrap}.travel7 .tbar>b{min-width:56px}.travel7 .sub span{font-size:11px}}
+
+.nhe-workspace:has(.travel7:not([hidden])){align-items:start}.nhe-workspace:has(.travel7:not([hidden])) .nhe-sidebar{max-height:calc(100dvh - 150px);overflow:auto}.app-main:has(.travel7:not([hidden])){padding-block:10px}.travel7:not(:fullscreen):not(.wide){height:calc(100dvh - 150px)}

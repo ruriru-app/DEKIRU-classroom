@@ -49,51 +49,98 @@ window.NhePractice=(()=>{
   return {refresh,close:()=>{phrases?.close();close();}};
  }
 function travel({section,menu,heading,body}){
- const pairs=[
-  ['行きたい場所をたずねる・答える','Where do you want to go?','I want to go to Shiga.'],
-  ['行きたい理由をたずねる・答える','Why do you want to go to Shiga?','I want to go to Lake Biwa.'],
-  ['そこで何をしたいかたずねる・答える','What do you want to do in Lake Biwa?','I want to go fishing.',"It's exciting."],
-  ['ほかにしたいことをたずねる・答える','What else do you want to do?','I want to eat lunch there.','Sounds nice!'],
-  ['季節と景色について話す','When do you want to go?','I want to go in fall.',"It's very colorful."]
+ const places=[
+ ['Shiga','滋賀','Lake Biwa','lake','in'],['Aichi','愛知','Nagoya','city','in'],['Gifu','岐阜','Takayama','mountain','in'],['Kyoto','京都','Arashiyama','forest','in'],['Osaka','大阪','Osaka Castle','castle','at'],['Hokkaido','北海道','Sapporo','city','in'],['Okinawa','沖縄','Ishigaki Island','island','on'],['Tokyo','東京','Ueno Park','park','in'],['Nara','奈良','Nara Park','park','in'],['Kanagawa','神奈川','Yokohama','city','in']
  ];
- const entry=document.createElement('button');
- entry.className='feature-tile';entry.textContent='文で話そう';body.append(entry);
- const panel=document.createElement('section');panel.hidden=true;panel.className='travel7';section.append(panel);
- function close(){
-  if(panel.hidden)return;
-  window.speechSynthesis?.cancel();panel.hidden=true;menu.hidden=heading.hidden=false;entry.focus();
+ const activities=[['go fishing','go camping','go shopping','go hiking','swim','eat lunch'],['eat lunch','go shopping','go fishing','go hiking','swim','go camping']];
+ const impressions=DEKIRU_DATA.cards.filter(c=>c.category==='impressions'&&!['favorite','international'].includes(c.english)).map(c=>c.english);
+ const titles=['行きたい場所','行きたい理由','そこで何をしたいか','ほかにしたいこと','季節と景色'];
+ const labels={place:'行きたい場所',action:'したいこと',feeling:'感想・様子',season:'季節'};
+ const roles={place:'place',action:'verb',feeling:'adjective',season:'time'};
+ const categories=[['place'],['place'],['action','feeling','place'],['action'],['season','feeling']];
+ const symbols={Where:'📍',Why:'❓',When:'📅',to:'→',do:'•',in:'◎',at:'📍',on:'⬆',there:'📍',else:'＋',Sounds:'👂',"It's":'•',very:'↑',city:'🏙',castle:'🏯',park:'🌳'};
+ const art=new Map();
+ for(const c of DEKIRU_DATA.cards)if(!art.has(c.english)&&c.image)art.set(c.english,CardSet.source(c));
+ art.set('What','../grade34/assets/cards/lets_try/what.png');
+ let destination=0,index=-1,kind='',sound=true,split=false,rate=.75,cards,observer;
+ const chosen=['go fishing','eat lunch'],feelings=['exciting','colorful'];
+ let season='fall';
+ const entry=document.createElement('button');entry.className='feature-tile';entry.textContent='文で話そう';body.append(entry);
+ const panel=document.createElement('section');panel.className='travel7';panel.hidden=true;section.append(panel);
+ const audio=SentenceAudio.create({root:panel,getRate:()=>rate,getEnabled:()=>sound,onError:m=>{const s=panel.querySelector('[role=status]');if(s)s.textContent=m}});
+ function clear(){audio.stop();observer?.disconnect();cards?.dispose()}
+ function close(){if(panel.hidden)return;clear();panel.hidden=true;panel.innerHTML='';menu.hidden=heading.hidden=false;entry.focus()}
+ function token(word,role='neutral',selectionKey='',pic=word,symbol=symbols[pic]){
+  return {word,role,selectionKey,image:symbols[pic]&&pic!=="city"&&pic!=="park"&&pic!=="castle"?null:art.get(pic),symbol:symbol||'•'};
  }
- function show(index){
-  const pair=pairs[index];
-  panel.innerHTML=`<style>
- .travel7{color:#514943;overflow:auto;height:100%;padding:6px}
- .travel7 header{display:flex;gap:12px;align-items:center;margin-bottom:16px}
- .travel7 h2{font-size:clamp(18px,2vw,28px);margin:0}
- .travel7 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
- .travel7 button{font:inherit;color:inherit;background:white;border:2px solid #e7ded8;border-radius:18px;padding:16px;text-align:left;cursor:pointer;box-shadow:0 5px 12px #5643350c}
- .travel7 button:hover,.travel7 button:focus-visible{border-color:#80b7dc;background:#f2faff}
- .travel7 b{display:inline-grid;place-items:center;border-radius:50%;background:#fbe7ee;color:#835766;width:1.9em;height:1.9em;margin-right:8px}
- .travel7 small{font-weight:bold}
- .travel7 span{display:block;font-size:clamp(17px,1.35vw,23px);margin:8px 0 0 10px}
- .travel7 .line{display:flex;align-items:center;width:100%;font-size:clamp(20px,min(3.3vw,5vh),60px);line-height:1.25;margin:1.5vh 0;padding:2vh 1vw}
- .travel7 .line b{flex:none;font-size:.65em;margin-right:1em}
- .travel7 .line:first-child b,.travel7 header button{background:#dceffc;color:#416483}
- .travel7 header button{padding:8px 14px;border:none;border-radius:9px}
- </style><header><button aria-label="戻る">◀</button><h2>文で話そう　${pair?pair[0]:''}</h2></header>
- ${pair?'<div>'+pair.slice(1).map((line,i)=>`<button class="line" data-i="${i}"><b>${i===0||i===2&&index===3?'A':'B'}</b>${escape(line)}</button>`).join('')+'</div><p>英文を押すと、その文の発音が聞けます。</p>':
- '<div class="choices">'+pairs.map(([label,q,a],i)=>`<button data-i="${i}"><small><b>${i+1}</b>${label}</small><span>${q}</span><span>${a}</span></button>`).join('')+'</div>'}<p role="status"></p>`;
-  panel.querySelector('header button').onclick=()=>{window.speechSynthesis?.cancel();if(pair)show();else close()};
-  panel.querySelectorAll('[data-i]').forEach(btn=>btn.onclick=()=>{
-   const i=Number(btn.dataset.i);
-   if(!pair)return show(i);
-   const status=panel.querySelector('[role=status]');
-   const fail=()=>status.textContent='音声を再生できません。端末の英語音声を確認してください。';
-   if(!window.speechSynthesis)return fail();
-   speechSynthesis.cancel();status.textContent='';
-   const u=new SpeechSynthesisUtterance(pair[i+1]);u.lang='en-US';u.rate=.78;
-   u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))fail()};speechSynthesis.speak(u);
+ function lines(n){
+  const [pref,jp,spot,pic,prep]=places[destination];
+  const dest=token(pref,'place','place',null,jp),site=token(spot,'place','place',pic);
+  const v=w=>token(w,'verb'),s=w=>token(w,'subject'),t=token;
+  const q=[t('do'),s('you'),v('want'),t('to')],a=[s('I'),v('want'),t('to')];
+  const act=()=>chosen[n-2].split(' ').map((w,i)=>t(w,i?'object':'verb','action'));
+  const adj=i=>t(feelings[i],'adjective','feeling');
+  switch(n){
+   case 0:return [[t('Where'),...q,v('go')],[...a,v('go'),t('to'),dest]];
+   case 1:return [[t('Why'),...q,v('go'),t('to'),dest],[...a,v('go'),t('to'),site]];
+   case 2:return [[t('What'),...q,t('do','verb','',null,'⚡'),t(prep),site],[...a,...act()],[t("It's",'subject'),adj(0)]];
+   case 3:return [[t('What'),t('else'),...q,t('do','verb','',null,'⚡')],[...a,...act(),t('there','place')],[t('Sounds','verb'),t('nice','adjective')]];
+   case 4:return [[t('When'),...q,v('go')],[...a,v('go'),t('in'),t(season,'time','season')],[t("It's",'subject'),...(feelings[1]==='colorful'?[t('very')]:[]),adj(1)]];
+  }
+ }
+ function choices(){
+  const list=kind==='place'?places.map(p=>p[0]):kind==='action'?activities[index-2]:kind==='season'?['spring','summer','fall','winter']:impressions;
+  const current=kind==='place'?places[destination][0]:kind==='action'?chosen[index-2]:kind==='season'?season:feelings[index===4?1:0];
+  const tray=panel.querySelector('.tray');
+  tray.innerHTML=categories[index].map(k=>`<button class="role-${roles[k]}" data-kind="${k}" aria-pressed="${k===kind}">${labels[k]}</button>`).join('')+'<div class="rail">'+list.map((w,i)=>{
+   const pic=kind==='place'?null:art.get(w.split(' ').at(-1));
+   return `<button class="role-${roles[kind]}" data-pick="${i}" aria-pressed="${current===w}">${pic?'<img src="'+escape(pic)+'" alt="">':'<b>'+places[i][1]+'</b>'}<span>${w}</span></button>`;
+  }).join('')+'</div>';
+  tray.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>select(b.dataset.kind));
+  tray.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
+   const i=+b.dataset.pick,w=list[i],rail=b.parentElement,x=rail.scrollLeft;
+   if(kind==='place'){destination=i;}else if(kind==='action')chosen[index-2]=w;else if(kind==='season')season=w;else feelings[index===4?1:0]=w;
+   renderRows();tray.querySelectorAll('[data-pick]').forEach(el=>el.setAttribute('aria-pressed',el===b));rail.scrollLeft=x;audio.speak(w,b);
   });
-  panel.scrollTop=0;panel.querySelector('header button').focus();
+  const active=tray.querySelector('.rail [aria-pressed=true]');if(active)active.parentElement.scrollLeft=active.offsetLeft-20;
+ }
+ function select(k){kind=k;choices();mark()}
+ function mark(){panel.querySelectorAll('[data-talk-selection-key]').forEach(b=>b.classList.toggle('target',b.dataset.talkSelectionKey===kind))}
+ function renderRows(){
+  audio.stop();
+  const stage=panel.querySelector('.board'),rows=lines(index);
+  const row=i=>cards.row(rows[i],i===0?'?':i===2&&index===3?'!':'.');
+  stage.innerHTML='<div class="pair">'+row(0)+'<div class="answer">'+row(1)+(rows[2]?row(2):'')+'</div></div>';
+  cards.bind(stage);mark();layout();
+ }
+ function layout(){
+  const board=panel.querySelector('.board');if(!board)return;
+  const pair=board.firstElementChild;
+  pair.classList.toggle('stack',board.clientWidth<1350||index!==0);
+  cards.fit(board);
+ }
+ function show(n=-1){
+  clear();index=n;
+  const back='<button class="return" aria-label="戻る">◀</button>';
+  if(n<0){
+   panel.innerHTML='<div class="tbar">'+back+'<h2>文で話そう</h2></div><div class="choices">'+titles.map((title,i)=>`<button><strong>${i+1}　${title}</strong>${lines(i).slice(0,2).map((r,j)=>'<span>'+r.map(x=>x.word).join(' ')+(j?'.':'?')+'</span>').join('')}</button>`).join('')+'</div>';
+   panel.querySelectorAll('.choices button').forEach((b,i)=>b.onclick=()=>show(i));
+  }else{
+   kind=categories[n][0];
+   panel.innerHTML=`<div class="tbar">${back}${['subject','negative','verb','adjective','object','place','time'].map((r,i)=>'<b class="role-'+r+'">'+['だれが','打ち消し','何する','どんな','だれを・何を','どこ','いつ'][i]+'</b>').join('')}<div class="controls"><button aria-label="音声" aria-pressed="${sound}">🔊</button><button aria-label="一語ずつ読む" aria-pressed="${split}">１語ずつ</button><select aria-label="速さ"><option value=".55">とてもゆっくり</option><option value=".75">ゆっくり</option><option value="1">ふつう</option></select></div></div>
+   <div class="sub"><button data-prev>◀</button><strong>${n+1}　${titles[n]}</strong><button data-next>▶</button><span role="status">下のカードで入れ替え</span><button data-full>全画面</button></div>
+   <div class="board"></div><div class="tray"></div>`;
+   const [mute,segments]=panel.querySelectorAll('.controls button'),speed=panel.querySelector('select');
+   speed.value=String(rate).replace(/^0\./,'.');speed.onchange=()=>rate=+speed.value;
+   mute.onclick=()=>{sound=!sound;audio.stop();mute.setAttribute('aria-pressed',sound)};
+   segments.onclick=()=>{split=!split;segments.setAttribute('aria-pressed',split)};
+   panel.querySelector('[data-prev]').onclick=()=>show((index+4)%5);
+   panel.querySelector('[data-next]').onclick=()=>show((index+1)%5);
+   panel.querySelector('[data-full]').onclick=async()=>{if(document.fullscreenElement===panel)await document.exitFullscreen();else if(panel.classList.contains('wide'))panel.classList.remove('wide');else try{await panel.requestFullscreen()}catch{panel.classList.add('wide')}};
+   cards=SentenceCards.create({root:panel,resolveImage:t=>t.image,iconUrl:'../grade34/assets/ui/originals/読み上げボタン.svg',audio:{speak:audio.speak,sentence:(text,parts,b)=>audio.sentence(text,parts,b,split)},onSelect:select,contractions:{"it's":['It','is']},onLayout:layout});
+   renderRows();choices();observer=new ResizeObserver(layout);observer.observe(panel.querySelector('.board'));
+  }
+  panel.querySelector('.return').onclick=()=>{if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});panel.classList.remove('wide');if(n<0)close();else show()};
  }
  entry.onclick=()=>{menu.hidden=heading.hidden=true;panel.hidden=false;show()};
  return {close,refresh(){}};
