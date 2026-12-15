@@ -14,14 +14,15 @@ window.NhePractice=(()=>{
   const panel=document.createElement('section');panel.className='content-panel nhe-practice';panel.dataset.nhePractice='';panel.hidden=true;section.append(panel);
   let active=false;
   const phrases=restaurant?window.NheRestaurantPhrases?.mount({app,menu,heading,body,items}):null;
-  const conversation=options.book==='nh5'?talk({section,menu,heading,body},Number(options.unit)):null;
+  const conversation=talk({section,menu,heading,body},Number(options.unit),options.book);
   function refresh(){
    phrases?.refresh();
    if(!active)return;
    const chosen=practice.arrange(items());
    panel.innerHTML=`<div class="feature-heading"><button class="back-button" aria-label="Unitメニューへ戻る" data-practice-back>◀</button><div><p>${escape(heading.querySelector('.eyebrow').textContent)}</p><h1>発音練習</h1></div><div class="feature-toolbar">使用 ${chosen.length}語 <button class="fullscreen-button" aria-label="全画面表示" data-practice-fullscreen>⛶</button></div></div><div class="feature-view"><div class="practice-scroll">${chosen.length?`<div class="practice-grid" data-layout="${practice.layout}">${chosen.map(c=>{
-    const source=CardSet.source(c);
-    return `<button class="practice-card ${display.image?'':'no-picture'}" data-speak="${escape(c.speech||c.english)}" aria-label="${escape(c.english)}を発音">${display.image?`<div class="practice-art">${source?`<img src="${escape(source)}" alt="">`:'<span>No image</span>'}</div>`:''}<div class="practice-label">${display.english?`<strong>${escape(c.english)}</strong>`:''}${display.japanese?`<small>${escape(c.japanese)}</small>`:''}</div></button>`;
+    const past=options.book==='nh6'&&c.category==='past_actions'&&GradeSixPast[c.english];
+    const source=CardSet.source(past?DEKIRU_DATA.cards.find(x=>x.english===past&&x.category.startsWith('actions_'))||c:c);
+    return `<button class="practice-card ${display.image?'':'no-picture'}" data-speak="${escape(c.speech||c.english)}" aria-label="${escape(c.english)}を発音">${display.image?`<div class="practice-art">${source?`<img class="${past?'talk-image-sepia':''}" src="${escape(source)}" alt="">`:'<span>No image</span>'}</div>`:''}<div class="practice-label">${display.english?`<strong>${escape(c.english)}</strong>`:''}${display.japanese?`<small>${escape(c.japanese)}</small>`:''}</div></button>`;
    }).join('')}</div>`:'<p>左側のメニューで練習する単語を選んでください。</p>'}</div></div>`;
    CardPractice.fitLabels(app);
   }
@@ -49,8 +50,8 @@ window.NhePractice=(()=>{
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.classList.contains('fullscreen-content'))panel.classList.remove('fullscreen-content');});
   return {refresh,close:()=>{conversation?.close();phrases?.close();close();}};
  }
-function talk({section,menu,heading,body},unit){
- const model=unit===7?null:GradeFiveTalk(unit);
+function talk({section,menu,heading,body},unit,book){
+ const model=book==='nh6'?GradeSixTalk(unit):unit===7?null:GradeFiveTalk(unit);
  const places=[
  ['Shiga','滋賀','Lake Biwa','lake','in'],['Aichi','愛知','Nagoya','city','in'],['Gifu','岐阜','Takayama','mountain','in'],['Kyoto','京都','Arashiyama','forest','in'],['Osaka','大阪','Osaka Castle','castle','at'],['Hokkaido','北海道','Sapporo','city','in'],['Okinawa','沖縄','Ishigaki Island','island','on'],['Tokyo','東京','Ueno Park','park','in'],['Nara','奈良','Nara Park','park','in'],['Kanagawa','神奈川','Yokohama','city','in']
  ];
@@ -140,7 +141,7 @@ function talk({section,menu,heading,body},unit){
    panel.querySelector('[data-prev]').onclick=()=>show((index+titles.length-1)%titles.length);
    panel.querySelector('[data-next]').onclick=()=>show((index+1)%titles.length);
    panel.querySelector('[data-full]').onclick=async()=>{if(document.fullscreenElement===panel)await document.exitFullscreen();else if(panel.classList.contains('wide'))panel.classList.remove('wide');else try{await panel.requestFullscreen()}catch{panel.classList.add('wide')}};
-   cards=SentenceCards.create({root:panel,resolveImage:t=>t.image,iconUrl:'../grade34/assets/ui/originals/読み上げボタン.svg',audio:{speak:audio.speak,sentence:(text,parts,b)=>audio.sentence(text,parts,b,split)},onSelect:select,contractions:{"it's":['It','is'],"don't":['do','not'],"can't":['can','not'],"i'm":['I','am'],"i'd":['I','would']},onLayout:layout});
+   cards=SentenceCards.create({root:panel,resolveImage:t=>t.image,iconUrl:'../grade34/assets/ui/originals/読み上げボタン.svg',audio:{speak:audio.speak,sentence:(text,parts,b)=>audio.sentence(text,parts,b,split)},onSelect:select,contractions:{"it's":['It','is'],"don't":['do','not'],"can't":['can','not'],"i'm":['I','am'],"i'd":['I','would'],"what's":['What','is'],"let's":['let','us']},onLayout:layout});
    renderRows();choices();observer=new ResizeObserver(layout);observer.observe(panel.querySelector('.board'));
   }
   panel.querySelector('.return').onclick=()=>{if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});panel.classList.remove('wide');if(n<0)close();else show()};
