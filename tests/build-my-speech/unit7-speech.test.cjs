@@ -87,6 +87,34 @@ test('Grade 6 has four required sentences and separate place and activity cards'
   ].join('\n'));
 });
 
+test('Grade 6 past verbs show the matching present-tense artwork in sepia', () => {
+  const verbPairs = {
+    went:['go','action5_016'], saw:['see','action5_018'], ate:['eat','action5_021'],
+    had:['have','action5_015'], made:['make','action6_003'], played:['play','action5_005'],
+    enjoyed:['enjoy','action6_011'], watched:['watch','action6_006']
+  };
+  const checkPicture = (token, [present, cardId]) => {
+    assert.equal(token.cardId,cardId);
+    assert.equal(token.imageTone,'sepia');
+    const card = catalog.card(cardId);
+    assert.equal(card.label,present);
+    assert.ok(existsSync(fileURLToPath(card.imageUrl)), card.imageUrl);
+  };
+  let state = model.initialState(grade6);
+  const [{tokens:placeTokens}] = model.stepSentences(grade6,state,'place');
+  checkPicture(placeTokens.find(token => token.word === 'went'), verbPairs.went);
+  assert.equal(placeTokens.find(token => token.word === 'Kyoto').imageTone,undefined);
+  for (const stepId of ['activity', 'another-activity']) {
+    for (const [verb, picture] of Object.entries(verbPairs).slice(1)) {
+      state = update(grade6,state,{type:'variant',stepId,variantId:verb});
+      const [{tokens}] = model.stepSentences(grade6,state,stepId);
+      checkPicture(tokens.find(token => token.word === verb),picture);
+    }
+  }
+  const [{tokens:grade5Place}] = model.stepSentences(grade5,model.initialState(grade5),'destination');
+  assert.equal(grade5Place.find(token => token.word === 'go').imageTone,undefined);
+});
+
 test('Grade 6 can add another activity, another impression, weather and an independent sentence', () => {
   let state = model.initialState(grade6);
   for (const stepId of ['another-activity', 'another-impression', 'weather', 'free']) {

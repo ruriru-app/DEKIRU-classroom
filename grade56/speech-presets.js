@@ -281,6 +281,10 @@ window.SpeechPresets=(()=>{
  function grade6unit7(catalog){
   const cards=(entries,category)=>entries.map(([ref,id,phrase])=>
    catalog.card(ref,{id,label:phrase,insertText:phrase,speechText:phrase,category})||c(id,phrase,phrase,category));
+  const pastVerbPictures={
+   went:'action5_016',saw:'action5_018',ate:'action5_021',had:'action5_015',
+   made:'action6_003',played:'action5_005',enjoyed:'action6_011',watched:'action6_006'
+  };
   const memories=cards([
    ['school_event_002','school-trip','our school trip'],
    ['school_event_001','field-trip','our field trip'],
@@ -292,8 +296,8 @@ window.SpeechPresets=(()=>{
    ['school_event_016','nature-camp','our outdoor activities']
   ],'学校行事');
   const destinations=cards([
-   ['past_action_002','went-kyoto','Kyoto'],
-   ['past_action_002','went-nara','Nara'],
+   [pastVerbPictures.went,'went-kyoto','Kyoto'],
+   [pastVerbPictures.went,'went-nara','Nara'],
    ['town_004','went-museum','a museum'],
    ['town_018','went-aquarium','an aquarium'],
    ['town_020','went-zoo','the zoo'],
@@ -393,9 +397,11 @@ window.SpeechPresets=(()=>{
     allowMyWords:true,myWordsGroupId:'free-sentence',placeholderLabel:'英語の文を入れる',
     hint:'伝えたいことを英語の文で入力しよう。例：I took many pictures.'}
   ];
-  const pictures={memory:'school_event_012',We:'person_005',went:'past_action_002',saw:'past_action_003',ate:'past_action_001',
-   had:'past_action_004',made:'past_action_005',played:'past_action_007',enjoyed:'past_action_006',watched:'past_action_008'};
-  const w=(word,role)=>({word,role,cardRef:pictures[word]||''});
+  const pictures={memory:'school_event_012',We:'person_005'};
+  const w=(word,role)=>{
+   const presentPicture=pastVerbPictures[word];
+   return {word,role,cardRef:presentPicture||pictures[word]||'',...(presentPicture?{imageTone:'sepia'}:{})};
+  };
   const s=(slotId,role)=>({slotId,role,editable:true});
   const sentence=(stepId,tokens)=>({id:stepId+'.main',tokens,punctuation:'.'});
   const step=(id,label,required,tokens)=>({id,label,required,sentences:[sentence(id,tokens)]});
