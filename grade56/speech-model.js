@@ -53,11 +53,16 @@ window.SpeechModel=(()=>{
   if(restore&&['custom','detached'].includes(selection.kind)&&validId(selection.id)&&text(selection.insertText))return {kind:'detached',id:selection.id,label:selection.insertText.trim(),insertText:selection.insertText.trim()};
   return null;
  }
- function available(p,state){return p.steps.filter(s=>s.required||state.optionalEnabled[s.id]).flatMap(s=>active(s,state).map(x=>x.id));}
+ function available(p,state){return p.steps.filter(s=>s.required||state.optionalEnabled[s.id]).flatMap(s=>active(s,state));}
  function ensureOrder(p,state){
   const valid=new Set(p.steps.flatMap(s=>definitions(s).map(x=>x.id)));
   state.sentenceOrder=[...new Set(state.sentenceOrder.filter(id=>valid.has(id)))];
-  for(const id of available(p,state))if(!state.sentenceOrder.includes(id))state.sentenceOrder.push(id);
+  for(const {id,insertBefore} of available(p,state)){
+   if(state.sentenceOrder.includes(id))continue;
+   const index=state.sentenceOrder.indexOf(insertBefore);
+   if(index<0)state.sentenceOrder.push(id);
+   else state.sentenceOrder.splice(index,0,id);
+  }
  }
  function initialState(p){
   const errors=validatePreset(p);if(errors.length)throw new Error(errors.join('; '));

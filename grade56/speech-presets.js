@@ -115,6 +115,167 @@ window.SpeechPresets=(()=>{
   ];
   return {schemaVersion:1,unitId:'nh6:6',book:'nh6',unit:6,title:'Save the animals.',steps,slots,choiceSets,contractions:{"let's":['Let','us']}};
  }
- const registry=[{book:'nh5',unit:5,title:"Let's go to the zoo.",factory:grade5unit5},{book:'nh6',unit:5,title:'Where is it from?',factory:unit5},{book:'nh6',unit:6,title:'Save the animals.',factory:unit6}];
+ function grade5unit7(catalog){
+  const destinations=[
+   ['hirosaki','弘前','Hirosaki'],['sapporo','札幌','Sapporo'],['sendai','仙台','Sendai'],
+   ['nikko','日光','Nikko'],['tokyo','東京','Tokyo'],['kamakura','鎌倉','Kamakura'],
+   ['nagano','長野','Nagano'],['kanazawa','金沢','Kanazawa'],['kyoto','京都','Kyoto'],
+   ['nara','奈良','Nara'],['osaka','大阪','Osaka'],['hiroshima','広島','Hiroshima'],
+   ['fukuoka','福岡','Fukuoka'],['kumamoto','熊本','Kumamoto'],['okinawa','沖縄','Okinawa']
+  ].map(([id,ja,en])=>c(id,ja+' / '+en,en));
+  const cards=(entries,category)=>entries.map(([ref,id,phrase])=>
+   catalog.card(ref,{id,label:phrase,insertText:phrase,speechText:phrase,category})||c(id,phrase,phrase,category));
+  const choiceSets={
+   destinations,
+   drink:cards([
+    ['drink_003','green-tea','green tea'],['drink_004','juice','juice'],
+    ['drink_006','milk','milk'],['drink_007','water','water']
+   ],'飲み物'),
+   eat:cards([
+    ['food_022','ramen','ramen'],['food_025','sushi','sushi'],
+    ['food_026','tempura','tempura'],['dessert_005','ice-cream','ice cream']
+   ],'食べ物'),
+   buy:cards([
+    ['clothes_002','t-shirt','a T-shirt'],['item_034','doll','a doll'],
+    ['dessert_007','chocolate','chocolate'],[null,'souvenirs','souvenirs']
+   ],'買うもの'),
+   see:cards([
+    ['annual_event_004','cherry-blossoms','the cherry blossoms'],['annual_event_007','fireworks','fireworks'],
+    ['town_014','castle','a castle'],['town_016','temple','a temple'],
+    ['town_015','shrine','a shrine'],['nature_005','mount-fuji','Mount Fuji']
+   ],'見たいもの'),
+   enjoy:cards([
+    ['annual_event_004','cherry-blossom-viewing','cherry blossom viewing'],
+    ['annual_event_011','snow-festival','a snow festival'],['sport_018','skiing','skiing'],
+    ['sport_016','swimming','swimming'],['activity_004','hiking','hiking'],['activity_005','shopping','shopping']
+   ],'楽しみたいこと'),
+   impressions:cards([
+    ['impression_008','beautiful','beautiful'],['impression_018','fun','fun'],
+    ['impression_013','exciting','exciting'],['impression_012','interesting','interesting'],
+    ['impression_006','fantastic','fantastic'],['taste_006','delicious','delicious']
+   ],'感想')
+  };
+  const verbs=['drink','eat','buy','see'];
+  const hints={
+   drink:'飲みたいものを英語で入力しよう。例：orange juice',
+   eat:'食べたいものを英語で入力しよう。例：okonomiyaki',
+   buy:'買いたいものを英語で入力しよう。例：a postcard',
+   see:'見たいものを英語で入力しよう。例：the sea'
+  };
+  const pictures={I:'person_001',want:'action5_004',go:'action5_016',drink:'action5_020',eat:'action5_021',
+   buy:'action5_022',see:'action5_018',enjoy:'action6_011'};
+  const w=(word,role)=>({word,role,cardRef:pictures[word]||''});
+  const s=(slotId,role)=>({slotId,role,editable:true});
+  const sentence=(stepId,tokens)=>({id:stepId+'.main',tokens,punctuation:'.'});
+  const want=[w('I','subject'),w('want','verb'),w('to','verb')];
+  const slot=(id,ownerStepId,choiceSetId,hint,inputType='picture-card')=>({id,ownerStepId,inputType,choiceSetId,
+   defaultValue:selection(choiceSets[choiceSetId][0]),allowMyWords:true,myWordsGroupId:choiceSetId,hint});
+  const activity=(id,label,defaultVariantId,connector=[])=>({id,label,required:true,sentences:[],defaultVariantId,
+   variants:verbs.map(verb=>({id:verb,label:verb,sentences:[
+    sentence(id,[...connector,...want,w(verb,'verb'),s(id+'-'+verb,'object')])
+   ]}))});
+  const slots=[
+   slot('destination','destination','destinations','場所の名前を英語で入力しよう。例：Hirosaki / Mt. Aso','list'),
+   ...['activity','another-activity'].flatMap(id=>verbs.map(verb=>slot(id+'-'+verb,id,verb,hints[verb]))),
+   slot('enjoy-target','enjoy','enjoy','楽しみたい行事や活動を入力しよう。例：a festival / dancing'),
+   slot('impression-word','impression','impressions','場所や体験の感想を入力しよう。例：very beautiful')
+  ];
+  const steps=[
+   {id:'destination',label:'行きたい場所',required:true,sentences:[
+    sentence('destination',[...want,w('go','verb'),w('to','place'),s('destination','place')])]},
+   activity('activity','そこでしてみたいこと','see'),
+   activity('another-activity','もう一つしたいこと','eat',[w('And','neutral')]),
+   {id:'enjoy',label:'楽しみたいこと',required:false,sentences:[
+    {...sentence('enjoy',[...want,w('enjoy','verb'),s('enjoy-target','object')]),insertBefore:'impression.main'}]},
+   {id:'impression',label:'感想',required:true,sentences:[
+    sentence('impression',[w("It's",'subject'),s('impression-word','adjective')])]}
+  ];
+  return {schemaVersion:1,unitId:'nh5:7',book:'nh5',unit:7,title:'Welcome to Japan!',steps,slots,choiceSets,
+   contractions:{"it's":['It','is']}};
+ }
+ function grade6unit7(catalog){
+  const cards=(entries)=>entries.map(([ref,id,phrase,category])=>
+   catalog.card(ref,{id,label:phrase,insertText:phrase,speechText:phrase,category})||c(id,phrase,phrase,category));
+  const memories=cards([
+   ['school_event_002','school-trip','our school trip','学校行事'],
+   ['school_event_001','field-trip','our field trip','学校行事'],
+   ['school_event_008','sports-day','our sports day','学校行事'],
+   ['school_event_006','music-festival','our music festival','学校行事'],
+   ['school_event_005','drama-festival','our drama festival','学校行事'],
+   ['school_event_003','chorus-contest','our chorus contest','学校行事'],
+   ['school_event_007','school-festival','our school festival','学校行事'],
+   ['school_event_016','nature-camp','our outdoor camp','学校行事']
+  ]);
+  const experiences=cards([
+   ['past_action_002','went-kyoto','went to Kyoto','行った場所'],
+   ['past_action_002','went-nara','went to Nara','行った場所'],
+   ['town_004','went-museum','went to a museum','行った場所'],
+   ['town_018','went-aquarium','went to an aquarium','行った場所'],
+   ['town_020','went-zoo','went to the zoo','行った場所'],
+   ['town_016','saw-temples','saw many temples','見たもの'],
+   ['animal_040','saw-dinosaurs','saw dinosaurs','見たもの'],
+   ['sea_animal_004','saw-turtles','saw sea turtles','見たもの'],
+   ['food_003','ate-curry','ate curry and rice','食べたもの'],
+   ['meal_002','had-lunch','had lunch together','食べたもの'],
+   ['sport_006','played-soccer','played soccer','したこと'],
+   ['activity_022','played-dodgeball','played dodgeball','したこと'],
+   ['school_event_008','ran-relay','ran in a relay','したこと'],
+   ['school_event_003','sang-together','sang together','したこと'],
+   ['activity_001','went-camping','went camping','したこと']
+  ]);
+  const impressions=cards([
+   ['impression_006','fantastic','fantastic','感想'],
+   ['impression_018','fun','fun','感想'],
+   ['impression_013','exciting','exciting','感想'],
+   ['impression_012','interesting','interesting','感想'],
+   ['impression_007','wonderful','wonderful','感想'],
+   ['impression_002','great','great','感想'],
+   ['impression_019','special','special','感想']
+  ]);
+  const favorites=cards([
+   ['town_025','bus-ride','the bus ride','楽しかったこと'],
+   ['sport_006','playing-soccer','playing soccer','楽しかったこと'],
+   ['activity_022','playing-dodgeball','playing dodgeball','楽しかったこと'],
+   ['school_event_003','singing','singing with my friends','楽しかったこと'],
+   ['activity_002','dancing','dancing','楽しかったこと'],
+   ['activity_001','camping','camping','楽しかったこと'],
+   ['activity_004','hiking','hiking','楽しかったこと']
+  ]);
+  const choiceSets={memories,experiences,impressions,favorites};
+  const slot=(id,ownerStepId,choiceSetId,initial,hint)=>({id,ownerStepId,inputType:'picture-card',choiceSetId,
+   defaultValue:selection(choiceSets[choiceSetId].find(choice=>choice.id===initial)),allowMyWords:true,myWordsGroupId:id,hint});
+  const slots=[
+   slot('memory','memory','memories','school-trip','学校行事などを英語で入力しよう。例：our school trip / our sports day'),
+   slot('experience','experiences','experiences','went-kyoto','We のあとに続く、したことを英語で入力しよう。例：went to Kyoto'),
+   slot('experience2','experiences','experiences','saw-temples','もう1つのしたことを、過去形の動詞から入力しよう。例：saw many temples'),
+   slot('impression','impression','impressions','fantastic','感想を表す英語を入力しよう。例：fun / very exciting'),
+   slot('favorite','favorite','favorites','bus-ride','I enjoyed のあとに続く名詞や -ing の形を入力しよう。例：the bus ride / talking with my friends')
+  ];
+  const pictures={memory:'school_event_012',We:'person_005',I:'person_001',enjoyed:'past_action_006'};
+  const w=(word,role)=>({word,role,cardRef:pictures[word]||''});
+  const s=(slotId,role)=>({slotId,role,editable:true});
+  const sentence=(id,tokens)=>({id,tokens,punctuation:'.'});
+  const step=(id,label,required,tokens)=>({id,label,required,sentences:[sentence(id+'.main',tokens)]});
+  const firstExperience=sentence('experiences.main',[w('We','subject'),s('experience','verb')]);
+  const secondExperience=sentence('experiences.more',[w('We','subject'),s('experience2','verb')]);
+  const steps=[
+   step('memory','いちばんの思い出',true,[w('My','subject'),w('best','adjective'),w('memory','subject'),w('is','verb'),s('memory','object')]),
+   {id:'experiences',label:'したこと',required:true,sentences:[],defaultVariantId:'two',variants:[
+    {id:'one',label:'1文',sentences:[firstExperience]},
+    {id:'two',label:'2文',sentences:[firstExperience,secondExperience]}
+   ]},
+   step('impression','感想',true,[w('It','subject'),w('was','verb'),s('impression','adjective')]),
+   step('favorite','特に楽しかったこと',false,[w('I','subject'),w('enjoyed','verb'),s('favorite','object')]),
+   step('closing','終わりのあいさつ',false,[w('Thank','verb'),w('you','object'),w('for','neutral'),w('listening','object')])
+  ];
+  return {schemaVersion:1,unitId:'nh6:7',book:'nh6',unit:7,title:'My Best Memory',steps,slots,choiceSets,contractions:{}};
+ }
+ const registry=[
+  {book:'nh5',unit:5,title:"Let's go to the zoo.",factory:grade5unit5},
+  {book:'nh5',unit:7,title:'Welcome to Japan!',factory:grade5unit7},
+  {book:'nh6',unit:5,title:'Where is it from?',factory:unit5},
+  {book:'nh6',unit:6,title:'Save the animals.',factory:unit6},
+  {book:'nh6',unit:7,title:'My Best Memory',factory:grade6unit7}
+ ];
  return {get(book,unit,catalog){return registry.find(r=>r.book===book&&String(r.unit)===String(unit))?.factory(catalog)||null;},list(){return registry.map(({book,unit,title})=>({book,unit,title}));}};
 })();
