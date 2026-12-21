@@ -89,7 +89,7 @@
     },
     {
       id: "shape-shop",
-      title: "Shape Shop",
+      title: "Create a Card",
       subtitle: "英語で色と形を注文して、自分だけのカードを作ろう",
       units: ["lt1-7"],
       unitOnly: true,

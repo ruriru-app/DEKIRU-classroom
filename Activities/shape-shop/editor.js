@@ -77,7 +77,7 @@ $('scan').onclick=async()=>{
  v.srcObject=stream;await v.play();$('info').textContent='１つずつ読み取ります'
  function read(){if(id!==session)return
  if(v.readyState>=2&&v.videoWidth){frame.width=Math.min(800,v.videoWidth);frame.height=frame.width*v.videoHeight/v.videoWidth;let {width:w,height:h}=frame;ctx.drawImage(v,0,0,w,h);let result=jsQR(ctx.getImageData(0,0,w,h).data,w,h)
- if(result){let m=/^SHAPE1-([1-9][0-9]{0,2})$/.exec(result.data);if(m&&add(+m[1]))return stop();$('info').textContent='Shape Shop のQRを見せてね'}}
+ if(result){let m=/^SHAPE1-([1-9][0-9]{0,2})$/.exec(result.data);if(m&&add(+m[1]))return stop();$('info').textContent='Create a Card のQRを見せてね'}}
  setTimeout(read,140)}
  read()
  }catch{if(id===session){stop();alert('カメラが使えません。「番号で入れる」を使ってね。')}}
