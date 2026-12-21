@@ -11,6 +11,7 @@ const resetArrangement = byId('reset-arrangement');
 const storageKey = 'dekiru-pizza-v2';
 const previousKey = 'dekiru-pizza-pepper-v1';
 const blank = () => ({ sauce: 'tomato', cheese: false, pieces: [] });
+const welcome = '英語で具材と数を注文しよう。QRを読むと、注文した数（1〜4個）がもらえます。';
 const sauces = ['tomato', 'white', 'teriyaki'];
 const knownIngredient = id => ingredients.some(ingredient => ingredient.id === id);
 const knownShop = id => shops.some(shop => shop.id === id);
@@ -291,7 +292,7 @@ byId('reset').addEventListener('click', () => {
   if (!confirm('ピザと買い物かごを空にして、はじめから作りますか？')) return;
   recipe = blank();
   selected = null;
-  status.textContent = '英語で注文して、お店の人から具材のカードを見せてもらおう。';
+  status.textContent = welcome;
   save();
   render();
 });
@@ -308,16 +309,18 @@ byId('cheese').addEventListener('click', () => {
 
 function receive(code) {
   if (code === 'dekiru:pizza:v1:green-pepper') {
-    return '前の試作品のQRです。SHOP A〜Dの新しい具材カードを使ってください。';
+    return '前の試作品のQRです。SHOP A〜Jの具材カードを使ってください。';
   }
-  const parts = code.match(/^dekiru:pizza:v2:([a-z]+):([a-z-]+)$/);
+  const counted = /^dekiru:pizza:v3:([a-j]):([a-z-]+):([1-4])$/.exec(code);
+  const parts = counted || /^dekiru:pizza:v2:([a-z]+):([a-z-]+)$/.exec(code);
+  const count = counted ? Number(counted[3]) : 2;
   const shop = shops.find(item => item.id === parts?.[1]);
   const ingredient = ingredients.find(item => item.id === parts?.[2]);
   if (!shop || !ingredient) return 'このQRはピザの具材カードではありません。';
   if (recipe.pieces.some(piece => piece.shop === shop.id && piece.ingredient === ingredient.id)) {
     return shop.name + 'で' + ingredient.name + 'は買いました。もっとほしいときは、別のお店で注文しよう。';
   }
-  for (let number = 1; number <= 2; number++) {
+  for (let number = 1; number <= count; number++) {
     recipe.pieces.push({
       id: `${shop.id}:${ingredient.id}:${number}`,
       ingredient: ingredient.id,
@@ -327,7 +330,7 @@ function receive(code) {
       rotation: 0
     });
   }
-  status.textContent = shop.name + 'で' + ingredient.name + 'を2つ買いました！';
+  status.textContent = shop.name + 'で' + ingredient.name + 'を' + count + 'つ買いました！';
   save();
   render();
   return null;

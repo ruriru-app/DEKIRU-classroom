@@ -93,9 +93,10 @@
       subtitle: "英語で具材を注文して、自分だけのピザを作ろう",
       units: ["lt2-7"],
       unitOnly: true,
-      href: `${ASSET_BASE}Activities/pizza-qr-prototype/?v=9`,
+      href: `${ASSET_BASE}Activities/pizza-qr-prototype/?v=10`,
       printLinks: [
-        { label: "お店用カードを印刷（PDF）", href: `${ASSET_BASE}Activities/pizza-qr-prototype/pizza-shop-cards.pdf?v=7` },
+        { label: "お店用カード（片面PDF・2個用）", href: `${ASSET_BASE}Activities/pizza-qr-prototype/pizza-shop-cards.pdf?v=7` },
+        { label: "お店用カード（両面PDF・1〜4個用）", href: `${ASSET_BASE}Activities/pizza-qr-prototype/pizza-shop-cards-duplex.pdf?v=10` },
       ],
       qrShare: true,
     },

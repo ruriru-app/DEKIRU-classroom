@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MY PIZZA お店用カード（両面） | DEKIRU</title>
+  <link rel="stylesheet" href="shop-cards.css?v=7">
+  <link rel="stylesheet" href="shop-cards-duplex.css?v=10">
+  <script defer src="../../grade34/assets/ui/qrcode.js?v=79ec86f82856"></script>
+  <script defer src="catalog.js?v=7"></script>
+  <script defer src="shop-cards-duplex.js?v=10"></script>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">MY PIZZA</p>
+        <h1>お店用QRカード（両面）</h1>
+        <p>SHOP A〜Jの10店舗に同じ12種類の具材がそろっています。1店舗につきA4用紙2枚です。</p>
+        <p id="print-instructions">A4縦、両面印刷・長辺とじ、実際のサイズ（100%）で印刷してください。1個と2個、3個と4個がそれぞれ表裏で重なります。</p>
+        <p>店名ごとに用紙をまとめ、点線でカードを切り分けます。左上に穴をあけてリングでまとめ、お客さんに注文された数のQRコードを見せましょう。</p>
+      </div>
+      <div class="print-actions">
+        <a id="open-pdf" href="pizza-shop-cards-duplex.pdf?v=10" target="_blank" rel="noopener">両面PDFを開く</a>
+        <button type="button" id="print">このページを印刷</button>
+        <a class="alternate-format" href="shop-cards.html">片面カード（2個用）</a>
+      </div>
+    </header>
+    <div id="sheets"></div>
+    <template id="sheet-template">
+      <section class="shop-page">
+        <header class="shop-heading">
+          <div>
+            <h2><span class="shop-name" lang="en"></span><span class="sheet-number"></span></h2>
+            <p class="shop-group-name" lang="en">MY PIZZA</p>
+          </div>
+          <div class="quantity-heading" lang="en"><span>How many?</span><strong class="sheet-quantity"></strong></div>
+        </header>
+        <div class="cards"></div>
+      </section>
+    </template>
+    <template id="card-template">
+      <article class="shop-card">
+        <header class="card-heading">
+          <p class="card-shop" lang="en"></p>
+        </header>
+        <div class="card-product">
+          <h3 class="card-title" lang="en"></h3>
+          <p class="card-name"></p>
+          <div class="card-answer" lang="en">
+            <p class="card-quantity"></p>
+            <p class="card-quantity-phrase"></p>
+          </div>
+        </div>
+        <div class="card-images">
+          <img class="card-ingredient" alt="">
+          <img class="card-qr" alt="">
+        </div>
+      </article>
+    </template>
+  </main>
+</body>
+</html>

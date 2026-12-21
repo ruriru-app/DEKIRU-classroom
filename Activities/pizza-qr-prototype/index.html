@@ -8,7 +8,7 @@
   <script defer src="vendor/jsQR.js"></script>
   <script defer src="catalog.js?v=7"></script>
   <script defer src="scanner.js?v=2"></script>
-  <script defer src="app.js?v=9"></script>
+  <script defer src="app.js?v=10"></script>
 </head>
 <body>
   <header class="page-header pizza-header">
@@ -45,16 +45,18 @@
       <div class="shop-phrase" lang="en">
         <strong>What do you want?</strong>
         <span>I want green peppers, please.</span>
+        <strong>How many?</strong>
+        <span>Two, please.</span>
       </div>
       <button class="primary" id="scan" type="button">QRを読み取る</button>
-      <p id="status" role="status">英語で注文して、お店の人から具材のカードを見せてもらおう。</p>
+      <p id="status" role="status">英語で具材と数を注文しよう。QRを読むと、注文した数（1〜4個）がもらえます。</p>
       <div id="tray" aria-label="買い物かごの具材"></div>
       <div class="rotation-controls" role="group" aria-label="選んだ具材の向き">
         <button id="rotate-left" type="button" disabled><span aria-hidden="true">↶</span> 左に回す</button>
         <button id="rotate-right" type="button" disabled><span aria-hidden="true">↷</span> 右に回す</button>
       </div>
       <button id="return" type="button" disabled>選んだ具材をかごに戻す</button>
-      <p class="hint">QRを1回読むと2つもらえます。同じ具材を買い足すときは、別のお店で注文しよう。ピザと買い物かごは自動で保存されます。</p>
+      <p class="hint">1つのお店では、同じ具材を1度に4個まで注文できます。買い足すときは別のお店で注文しよう。ピザと買い物かごは自動で保存されます。</p>
     </aside>
   </main>
   <dialog id="camera" aria-labelledby="camera-title">
