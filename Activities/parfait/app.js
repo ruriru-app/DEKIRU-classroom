@@ -27,7 +27,7 @@ const buttons = {
 };
 const storageKey = 'dekiru-parfait-v2';
 const previousStorageKey = 'dekiru-parfait-v1';
-const welcome = '英語でフルーツ・ゼリー・アイスなどを注文しよう。QRを1回読むと1回分もらえます。';
+const welcome = '英語で具材と数を注文しよう。QRを読むと、注文した数（1〜3個）がもらえます。';
 const wrapAngle = degrees => ((degrees % 360) + 360) % 360;
 const layerEdges = [75.6, 62.4, 49.2, 36];
 const layerLimit = layerEdges.length - 1;
@@ -536,8 +536,11 @@ function addPiece(id, item, shop) {
 function receive(code) {
   const legacy = /^dekiru:parfait:v1:([a-j]|teacher):([a-z-]+)$/.exec(code);
   const grouped = /^dekiru:parfait:v2:(fruit|jelly|ice):([a-f]):([a-z-]+)$/.exec(code);
-  const source = grouped ? grouped[1] + ':' + grouped[2] : legacy?.[1];
-  const ingredient = grouped ? grouped[3] : legacy?.[2];
+  const counted = /^dekiru:parfait:v3:(fruit|jelly|ice):([a-f]):([a-z-]+):([123])$/.exec(code);
+  const order = counted || grouped;
+  const source = order ? order[1] + ':' + order[2] : legacy?.[1];
+  const ingredient = order ? order[3] : legacy?.[2];
+  const count = counted ? Number(counted[4]) : 1;
   const fromTeacher = source === 'teacher';
   const shop = shopDirectory.get(source);
   const item = shop?.items.find(entry => entry.id === ingredient);
@@ -546,8 +549,13 @@ function receive(code) {
     if (fromTeacher) return item.name + 'は先生から受け取りました。先生のカードは1種類につき1回使えます。';
     return shop.name + 'で' + item.name + 'は買いました。買い足すときは別のお店で注文しよう。';
   }
-  addPiece(source + ':' + item.id, item, source);
-  const quantity = scatterCounts.has(item.id) ? '1回分' : item.quantity ?? (item.layer ? '1つ' : '1切れ');
+  const baseId = source + ':' + item.id;
+  for (let index = 0; index < count; index++) {
+    const id = index === 0 ? baseId : baseId + ':' + (index + 1);
+    addPiece(id, item, source);
+  }
+  const singleQuantity = scatterCounts.has(item.id) ? '1回分' : item.quantity ?? (item.layer ? '1つ' : '1切れ');
+  const quantity = singleQuantity.replace(/^1/, String(count));
   status.textContent = fromTeacher
     ? '先生から' + item.name + 'を' + quantity + '受け取りました！'
     : shop.name + 'で' + item.name + 'を' + quantity + '買いました！';

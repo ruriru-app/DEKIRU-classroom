@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MY PARFAIT お店用カード | DEKIRU</title>
   <link rel="stylesheet" href="../pizza-qr-prototype/shop-cards.css?v=7">
-  <link rel="stylesheet" href="shop-cards.css?v=2">
+  <link rel="stylesheet" href="shop-cards.css?v=3">
+  <script defer src="../../grade34/assets/ui/qrcode.js?v=79ec86f82856"></script>
   <script defer src="catalog.js?v=6"></script>
-  <script defer src="shop-cards.js?v=2"></script>
+  <script defer src="shop-cards.js?v=3"></script>
 </head>
 <body>
   <main>
@@ -16,7 +17,7 @@
         <p class="eyebrow">MY PARFAIT</p>
         <h1>お店用QRカード</h1>
         <p id="group-description"></p>
-        <p>店名ごとに用紙をまとめてカードを切り分け、お客さんが注文した具材のカードを見せましょう。QRを1回読むと具材が1つ入ります。</p>
+        <p>店名ごとに1個・2個・3個用の用紙をまとめて、カードを切り分けましょう。お客さんに数をたずね、注文された数のカードを1枚見せます。</p>
         <nav class="shop-groups" aria-label="お店の種類"></nav>
       </div>
       <div class="print-actions">
@@ -32,15 +33,18 @@
             <h2><span class="shop-name" lang="en"></span><span class="sheet-number"></span></h2>
             <p class="shop-group-name"></p>
           </div>
-          <p lang="en">MY PARFAIT · What do you want?</p>
+          <div class="quantity-heading" lang="en"><span>How many?</span><strong class="sheet-quantity"></strong></div>
         </header>
         <div class="cards"></div>
       </section>
     </template>
     <template id="card-template">
       <article class="shop-card">
-        <p class="card-shop" lang="en"></p>
-        <div>
+        <header class="card-heading">
+          <p class="card-shop" lang="en"></p>
+          <p class="card-quantity" lang="en"></p>
+        </header>
+        <div class="card-product">
           <h3 class="card-title" lang="en"></h3>
           <p class="card-name"></p>
         </div>
