@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>お客さん | Shape Shop</title>
+  <link href="shapes.css" rel="stylesheet">
+  <script defer src="../pizza-qr-prototype/vendor/jsQR.js"></script>
+  <script defer src="shapes.js"></script>
+  <script defer src="editor.js"></script>
+</head>
+<body>
+  <header>
+    <h1 lang="en"><span aria-hidden="true">● <i>▲</i></span> Shape Shop</h1>
+    <b>お客さん</b>
+    <a href="../shops/?activity=shape">役をえらぶ</a>
+  </header>
+
+  <main class="grid" id="editor">
+    <section id="work" aria-label="カード">
+      <div class="row" id="actions">
+        <button class="primary" id="scan">＋ QRをよむ</button>
+        <button id="manual">番号で入れる</button>
+        <button id="copy" disabled>＋ 同じ形をふやす</button>
+        <button id="undo" disabled>↶ もどす</button>
+        <button id="save">画像を保存</button>
+      </div>
+      <canvas width="1500" height="1000" id="paper" aria-label="集めた形で作るカード"></canvas>
+      <small id="status" aria-live="polite"></small>
+    </section>
+    <aside>
+      <h2>カードをつくろう</h2>
+      <div class="row" id="tray" aria-label="集めた形"></div>
+      <small>形をタッチして動かそう。<br>指２本で大きさと向きが変わるよ。</small>
+      <fieldset id="tools" disabled>
+        <label for="size">大きさ</label>
+        <input class="tool" id="size" type="range" min="35" max="1000">
+        <label for="angle">向き</label>
+        <input class="tool" id="angle" type="range" min="0" max="360">
+        <div class="row">
+          <button id="back">一番うしろ</button>
+          <button id="front">一番まえ</button>
+          <button id="del">消す</button>
+        </div>
+      </fieldset>
+      <label for="msg">メッセージ</label>
+      <input id="msg" maxlength="40" placeholder="Thank you!">
+      <small id="auto"></small>
+      <button id="reset">はじめから</button>
+    </aside>
+  </main>
+  <dialog id="reader" aria-labelledby="videoTitle">
+    <h2 id="videoTitle">QRをうつそう</h2>
+    <video muted playsinline autoplay></video>
+    <p id="info" role="status"></p>
+    <button id="closeBtn">とじる</button>
+  </dialog>
+</body>
+</html>

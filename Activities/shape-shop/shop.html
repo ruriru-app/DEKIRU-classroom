@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>お店屋さん | Shape Shop</title>
+  <link href="shapes.css" rel="stylesheet">
+  <script defer src="../../grade34/assets/ui/qrcode.js"></script>
+  <script defer src="shapes.js"></script>
+  <script defer src="shop.js"></script>
+</head>
+<body>
+  <header>
+    <h1 lang="en"><span aria-hidden="true">● <i>▲</i></span> Shape Shop</h1>
+    <b>お店屋さん</b>
+    <a href="../shops/?activity=shape">役をえらぶ</a>
+  </header>
+
+  <main class="grid" id="shop">
+    <section class="panel">
+      <h2 lang="en">What do you want?</h2>
+      <h3 id="colorTitle">① 色をえらぼう</h3>
+      <div id="colors" class="choices" role="group" aria-labelledby="colorTitle"></div>
+      <h3 id="shapeTitle">② 形をえらぼう</h3>
+      <div id="shapes" class="choices" role="group" aria-labelledby="shapeTitle"></div>
+    </section>
+    <aside>
+      <h2 lang="en">Here you are!</h2>
+      <canvas id="sample" width="120" height="120" aria-hidden="true"></canvas>
+      <div id="phrase" lang="en" aria-live="polite"></div>
+      <canvas id="code" role="img" aria-label="お客さんに見せるQRコード"></canvas>
+      <div id="num"></div>
+      <small>お客さんに見せよう</small>
+      <button id="say">▶ 英語を聞く</button>
+    </aside>
+  </main>
+</body>
+</html>

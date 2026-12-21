@@ -88,17 +88,26 @@
       href: `${ASSET_BASE}Activities/Gift_set_for_my_friend_v0.1.2.html`,
     },
     {
+      id: "shape-shop",
+      title: "Shape Shop",
+      subtitle: "英語で色と形を注文して、自分だけのカードを作ろう",
+      units: ["lt1-7"],
+      unitOnly: true,
+      href: `${ASSET_BASE}Activities/shops/?activity=shape`,
+      roles: "shape-shop",
+    },
+    {
       id: "my-pizza",
       title: "MY PIZZA",
       subtitle: "英語で具材を注文して、自分だけのピザを作ろう",
       units: ["lt2-7"],
       unitOnly: true,
-      href: `${ASSET_BASE}Activities/pizza-qr-prototype/?v=10`,
+      href: `${ASSET_BASE}Activities/shops/?activity=pizza`,
+      roles: "pizza-qr-prototype",
       printLinks: [
         { label: "お店用カード（片面PDF・2個用）", href: `${ASSET_BASE}Activities/pizza-qr-prototype/pizza-shop-cards.pdf?v=7` },
         { label: "お店用カード（両面PDF・1〜4個用）", href: `${ASSET_BASE}Activities/pizza-qr-prototype/pizza-shop-cards-duplex.pdf?v=10` },
       ],
-      qrShare: true,
     },
     {
       id: "my-parfait",
@@ -106,7 +115,8 @@
       subtitle: "英語でフルーツやゼリー、アイスを注文して、自分だけのパフェを作ろう",
       units: ["lt2-7"],
       unitOnly: true,
-      href: `${ASSET_BASE}Activities/parfait/?v=13`,
+      href: `${ASSET_BASE}Activities/shops/?activity=parfait`,
+      roles: "parfait",
       printLinks: [
         { label: "フルーツ屋さん（片面PDF）", href: `${ASSET_BASE}Activities/parfait/parfait-fruit-shop-cards.pdf?v=13` },
         { label: "フルーツ屋さん（両面PDF）", href: `${ASSET_BASE}Activities/parfait/parfait-fruit-shop-cards-duplex.pdf?v=13` },
@@ -117,7 +127,6 @@
         { label: "先生用QR", href: `${ASSET_BASE}Activities/parfait/parfait-teacher-cards.pdf?v=3` },
         { label: "お店の看板（PDF）", href: `${ASSET_BASE}Activities/parfait/my-parfait-shop-signs-a4.pdf` },
       ],
-      qrShare: true,
     },
   ];
 
@@ -242,13 +251,30 @@
     </article>`;
   }
 
+  function shopActions(activity) {
+    const base = ASSET_BASE + "Activities/" + activity.roles + "/";
+    const link = (href, label, style = "secondary-button") =>
+      `<a class="${style}" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
+    const print = activity.printLinks
+      ? `<details><summary>先生用・カード印刷</summary>
+          <div class="tile-actions">${activity.printLinks.map(({ href, label }) => link(href, label)).join("")}</div>
+        </details>`
+      : link(base + "shop-cards.html", "先生用・カード印刷", "print-shop-cards");
+    return `<div class="shop-tools">
+      <div class="tile-actions">
+        ${link(activity.href, "児童用をひらく", "primary-button")}
+        <button class="secondary-button" data-share="${activity.id}">配布</button>
+      </div>
+      <div class="role-previews">画面を確認${link(base + "shop.html?v=1", "お店屋さん", "role-preview")}${link(base + "?v=roles1", "お客さん", "role-preview")}</div>
+      ${print}
+    </div>`;
+  }
+
   function activityActions(activity) {
+    if (activity.roles) return shopActions(activity);
     return `<div class="tile-actions">
       <a class="primary-button" href="${escapeHtml(activity.href)}" target="_blank" rel="noopener">${escapeHtml(activity.openLabel || "ひらく")}</a>
       ${activity.teacherOnly ? "" : `<button class="secondary-button" data-share="${escapeHtml(activity.id)}">配布</button>`}
-      ${(activity.printLinks || []).map(({ label, href }) =>
-        `<a class="secondary-button" href="${escapeHtml(href)}" target="_blank" rel="noopener" type="application/pdf">${escapeHtml(label)}</a>`
-      ).join("")}
     </div>`;
   }
 
@@ -719,6 +745,7 @@ return `<h2>保存したカードセット</h2>${sets.length?sets.map(s=>`<div c
     const activity = ACTIVITIES.find((item) => item.id === activityId);
     if (!activity) return;
     const url = new URL(activity.href, location.href).href;
+    if (activity.roles) { CardShare.openUrl(url, activity.title, "児童は「お店屋さん」「お客さん」から役を選べます。"); return; }
     if (activity.qrShare) { CardShare.openUrl(url, activity.title); return; }
     try {
       await navigator.clipboard.writeText(url);

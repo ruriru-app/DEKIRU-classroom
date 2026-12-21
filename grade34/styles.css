@@ -742,3 +742,28 @@ a.interview-activity-tile:focus-visible{outline:3px solid #5189be;outline-offset
 .feature-grid:has(.self-introduction-official-tile){grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1100px){.feature-grid:has(.self-introduction-official-tile){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.feature-grid:has(.self-introduction-official-tile){grid-template-columns:1fr}.self-introduction-official-tile{min-height:230px}}
+
+/* Shop activities: student links and print materials stay separate. */
+
+.activity-catalog-tile:has(.shop-tools) {
+  display:flex;flex-direction:column;align-self:start;
+  border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:18px;
+  padding:16px 18px;background:var(--paper);box-shadow:0 4px 10px #52391d08
+}
+.activity-catalog-tile:has([data-share="my-pizza"]) {border-top-color:var(--orange)}
+.activity-catalog-tile:has([data-share="my-parfait"]) {border-top-color:var(--pink)}
+.activity-catalog-tile:has(.shop-tools) .status-pill {display:none}
+.activity-catalog-tile:has(.shop-tools) h2 {font-size:24px;line-height:1.2;margin:0 0 6px}
+.activity-catalog-tile:has(.shop-tools) p {font-size:15px;line-height:1.55;margin:0}
+@media(min-width:1100px) {
+  .catalog-grid:has([data-share="my-pizza"]) .activity-catalog-tile:has(.shop-tools) p {min-height:3.1em}
+}
+.shop-tools {margin-top:12px;font-size:15px}
+.shop-tools .tile-actions {margin-top:0;align-items:center}
+.shop-tools .tile-actions > * {padding:10px 14px}
+.shop-tools .role-previews {display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;color:var(--muted);font-size:14px;margin:10px 0}
+.shop-tools .role-preview {padding:6px 0;color:#285e86;font-weight:700;text-underline-offset:4px}
+.shop-tools details,.shop-tools .print-shop-cards {display:block;padding:11px 0 2px;border-top:1px solid var(--line);color:var(--ink);font-weight:700}
+.shop-tools summary {cursor:pointer}
+.shop-tools details .tile-actions {margin:10px 0 0}
+.shop-tools details .secondary-button {font-size:14px}
