@@ -10,7 +10,7 @@
   <script defer src="../pizza-qr-prototype/vendor/jsQR.js"></script>
   <script defer src="../pizza-qr-prototype/scanner.js?v=2"></script>
   <script defer src="catalog.js?v=11"></script>
-  <script defer src="app.js?v=12"></script>
+  <script defer src="app.js?v=13"></script>
 </head>
 <body>
   <header class="page-header" id="editor-header">
@@ -47,7 +47,7 @@
         <span>Two, please.</span>
       </div>
       <button class="primary" id="scan" type="button">QRを読み取る</button>
-      <p id="status" role="status">英語で具材と数を注文しよう。QRを読むと、注文した数（1〜3個）がもらえます。</p>
+      <p id="status" role="status">英語で具材と数を注文しよう。QRを読むと、注文した数（1〜4個）がもらえます。</p>
       <div id="tray" aria-label="買い物かごの具材"></div>
       <div class="rotation-controls" role="group" aria-label="選んだ具材の向き">
         <button id="rotate-left" type="button" disabled><span aria-hidden="true">↶</span> 左に回す</button>
@@ -62,7 +62,7 @@
           <button id="add-extra" type="button">足す</button>
         </div>
       </div>
-      <p class="hint">1つのお店では、同じ具材を1度に3個まで注文できます。買い足すときは別のお店で注文しよう。パフェと買い物かごは自動で保存されます。</p>
+      <p class="hint">1つのお店では、同じ具材を1度に4個まで注文できます。買い足すときは別のお店で注文しよう。パフェと買い物かごは自動で保存されます。</p>
     </aside>
   </main>
   <main id="complete-view" aria-label="完成したパフェ" hidden>

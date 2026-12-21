@@ -27,7 +27,7 @@ const buttons = {
 };
 const storageKey = 'dekiru-parfait-v2';
 const previousStorageKey = 'dekiru-parfait-v1';
-const welcome = '英語で具材と数を注文しよう。QRを読むと、注文した数（1〜3個）がもらえます。';
+const welcome = '英語で具材と数を注文しよう。QRを読むと、注文した数（1〜4個）がもらえます。';
 const wrapAngle = degrees => ((degrees % 360) + 360) % 360;
 const layerEdges = [75.6, 62.4, 49.2, 36];
 const layerLimit = layerEdges.length - 1;
@@ -536,7 +536,7 @@ function addPiece(id, item, shop) {
 function receive(code) {
   const legacy = /^dekiru:parfait:v1:([a-j]|teacher):([a-z-]+)$/.exec(code);
   const grouped = /^dekiru:parfait:v2:(fruit|jelly|ice):([a-f]):([a-z-]+)$/.exec(code);
-  const counted = /^dekiru:parfait:v3:(fruit|jelly|ice):([a-f]):([a-z-]+):([123])$/.exec(code);
+  const counted = /^dekiru:parfait:v3:(fruit|jelly|ice):([a-f]):([a-z-]+):([1-4])$/.exec(code);
   const order = counted || grouped;
   const source = order ? order[1] + ':' + order[2] : legacy?.[1];
   const ingredient = order ? order[3] : legacy?.[2];
