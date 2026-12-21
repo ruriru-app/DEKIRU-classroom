@@ -11,7 +11,7 @@ const resetArrangement = byId('reset-arrangement');
 const storageKey = 'dekiru-pizza-v2';
 const previousKey = 'dekiru-pizza-pepper-v1';
 const blank = () => ({ sauce: 'tomato', cheese: false, pieces: [] });
-const welcome = '英語で具材と数を注文しよう。QRを読むと、注文した数（1〜4個）がもらえます。';
+const welcome = byId('status').textContent;
 const sauces = ['tomato', 'white', 'teriyaki'];
 const knownIngredient = id => ingredients.some(ingredient => ingredient.id === id);
 const knownShop = id => shops.some(shop => shop.id === id);
@@ -216,7 +216,7 @@ function render() {
   toppings.replaceChildren();
   placedViews = [];
   let inTray = 0;
-  for (const piece of recipe.pieces) {
+  for (const { piece, quantity } of ShopBasket.group(recipe.pieces, selected)) {
     const ingredient = ingredients.find(item => item.id === piece.ingredient);
     const button = document.createElement('button');
     const image = document.createElement('img');
@@ -235,8 +235,9 @@ function render() {
     const view = { piece, button, image };
     if (piece.x === null) {
       button.addEventListener('pointerdown', event => startDrag(event, view));
+      ShopBasket.label(button, quantity);
       tray.append(button);
-      inTray++;
+      inTray += quantity;
     } else {
       button.style.left = piece.x + '%';
       button.style.top = piece.y + '%';
@@ -308,29 +309,25 @@ byId('cheese').addEventListener('click', () => {
 });
 
 function receive(code) {
-  if (code === 'dekiru:pizza:v1:green-pepper') {
-    return '前の試作品のQRです。SHOP A〜Jの具材カードを使ってください。';
-  }
-  const counted = /^dekiru:pizza:v3:([a-j]):([a-z-]+):([1-4])$/.exec(code);
-  const parts = counted || /^dekiru:pizza:v2:([a-z]+):([a-z-]+)$/.exec(code);
-  const count = counted ? Number(counted[3]) : 2;
-  const shop = shops.find(item => item.id === parts?.[1]);
-  const ingredient = ingredients.find(item => item.id === parts?.[2]);
-  if (!shop || !ingredient) return 'このQRはピザの具材カードではありません。';
-  if (recipe.pieces.some(piece => piece.shop === shop.id && piece.ingredient === ingredient.id)) {
-    return shop.name + 'で' + ingredient.name + 'は買いました。もっとほしいときは、別のお店で注文しよう。';
-  }
+  const order = ShopBasket.read(code, 'pizza', ingredients);
+  // Printed single-sided cards supply two pieces, and duplex cards specify 1–4.
+  const paper = /^dekiru:pizza:v2:([a-j]):([a-z-]+)$/.exec(code)
+    || /^dekiru:pizza:v3:([a-j]):([a-z-]+):([1-4])$/.exec(code);
+  const ingredient = order?.product ?? ingredients.find(item => item.id === paper?.[2]);
+  if (!ingredient) return 'このQRはピザの具材カードではありません。';
+  const count = order?.count ?? Number(paper[3] ?? 2);
+  const batch = crypto.randomUUID();
   for (let number = 1; number <= count; number++) {
     recipe.pieces.push({
-      id: `${shop.id}:${ingredient.id}:${number}`,
+      id: batch + ':' + number,
       ingredient: ingredient.id,
-      shop: shop.id,
+      shop: paper?.[1] ?? null,
       x: null,
       y: null,
       rotation: 0
     });
   }
-  status.textContent = shop.name + 'で' + ingredient.name + 'を' + count + 'つ買いました！';
+  status.textContent = ingredient.name + 'を' + count + '個買いました！';
   save();
   render();
   return null;

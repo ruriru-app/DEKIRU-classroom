@@ -124,7 +124,7 @@
         { label: "ゼリー屋さん（両面PDF）", href: `${ASSET_BASE}Activities/parfait/parfait-jelly-shop-cards-duplex.pdf?v=13` },
         { label: "アイス屋さん（片面PDF）", href: `${ASSET_BASE}Activities/parfait/parfait-ice-shop-cards.pdf?v=13` },
         { label: "アイス屋さん（両面PDF）", href: `${ASSET_BASE}Activities/parfait/parfait-ice-shop-cards-duplex.pdf?v=13` },
-        { label: "先生用QR", href: `${ASSET_BASE}Activities/parfait/parfait-teacher-cards.pdf?v=3` },
+        { label: "先生用QR（印刷用PDF）", href: `${ASSET_BASE}Activities/parfait/parfait-teacher-cards.pdf?v=4` },
         { label: "お店の看板（PDF）", href: `${ASSET_BASE}Activities/parfait/my-parfait-shop-signs-a4.pdf` },
       ],
     },
@@ -255,6 +255,8 @@
     const base = ASSET_BASE + "Activities/" + activity.roles + "/";
     const link = (href, label, style = "secondary-button") =>
       `<a class="${style}" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
+    const version = activity.id === "shape-shop" ? 1 : 2;
+    const teacher = activity.id !== "shape-shop";
     const print = activity.printLinks
       ? `<details><summary>先生用・カード印刷</summary>
           <div class="tile-actions">${activity.printLinks.map(({ href, label }) => link(href, label)).join("")}</div>
@@ -265,7 +267,11 @@
         ${link(activity.href, "児童用をひらく", "primary-button")}
         <button class="secondary-button" data-share="${activity.id}">配布</button>
       </div>
-      <div class="role-previews">画面を確認${link(base + "shop.html?v=1", "お店屋さん", "role-preview")}${link(base + "?v=roles1", "お客さん", "role-preview")}</div>
+      ${teacher ? `<div class="tile-actions" style="margin-top:8px">
+        ${link(activity.href + "&teacher=1", "先生用をひらく")}
+        ${link(base + "menu.pdf?v=1", "メニュー表（PDF）")}
+      </div>` : ""}
+      <div class="role-previews">画面を確認${link(base + "shop.html?v=" + version, "お店屋さん", "role-preview")}${link(base + "?v=roles" + version, "お客さん", "role-preview")}${teacher ? link(base + "teacher.html", "先生用QR", "role-preview") : ""}</div>
       ${print}
     </div>`;
   }

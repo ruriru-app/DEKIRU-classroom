@@ -4,43 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>お店屋さん | DEKIRU Classroom</title>
-  <link rel="stylesheet" href="../shops/shop.css?v=1">
+  <link rel="stylesheet" href="../shops/shop.css?v=2">
   <script defer src="../../grade34/assets/ui/qrcode.js"></script>
-  <script defer src="catalog.js?v=11"></script>
-  <script defer src="../shops/seller.js?v=1"></script>
+  <script defer src="catalog.js?v=12"></script>
+  <script defer src="../shops/qr.js?v=1"></script>
+  <script defer src="../shops/seller.js?v=2"></script>
 </head>
 <body>
   <header class="bar">
     <a class="back" id="roles">‹&ensp;役をえらぶ</a>
     <strong id="title"></strong>
-    <button type="button" id="change" hidden>お店をかえる</button>
+    <span class="role">お店屋さん</span>
   </header>
   <main>
-    <section id="setup">
-      <h1>お店をえらぼう</h1>
-      <div id="groups" class="groups"></div>
-      <h2 id="shopHint">じぶんのお店のアルファベットをえらんでね</h2>
-      <div id="shops" class="shops"></div>
-    </section>
-    <section id="counter" hidden>
+    <section id="counter">
       <div class="panel">
-        <div class="line"><h1 lang="en">What do you want?</h1><span id="sign" lang="en"></span></div>
-        <div id="items"></div>
-        <div class="line bottom">
-          <h2 lang="en">How many?</h2>
-          <div id="counts"></div>
+        <div class="line">
+          <h1 lang="en">What do you want?</h1>
+          <div id="filters" role="group" aria-label="商品をしぼりこむ" hidden></div>
         </div>
+        <div id="items"></div>
       </div>
       <aside>
         <div id="receipt" aria-live="polite">
-          <div id="summary"><img id="chosen" hidden alt=""><span id="number" hidden></span></div>
+          <div id="summary" hidden>
+            <img id="chosen" alt="">
+            <span id="number" hidden></span>
+          </div>
           <p class="english" id="want" lang="en"></p>
-          <p class="english" id="please" lang="en"></p>
+          <p class="english" id="please" lang="en" hidden></p>
         </div>
-        <p id="help">たのまれたものをえらぼう</p>
+        <div id="quantity">
+          <h2 lang="en">How many?</h2>
+          <div id="counts" role="group" aria-label="注文の数"></div>
+        </div>
         <div id="handover" hidden>
           <h2 lang="en">Here you are!</h2>
           <canvas id="code" role="img" aria-label="お客さんに見せるQRコード"></canvas>
+          <button id="change-count" type="button">数をかえる</button>
         </div>
         <div id="actions">
           <button id="speak" type="button" hidden>▶ 英語を聞く</button>

@@ -9,7 +9,7 @@
   const category = "unit7-specials1";
   const products = [
     ...parfait.shopGroups.flatMap((group) => group.items),
-    ...parfait.teacherItems.filter((item) => item.id === "cereal"),
+    ...parfait.teacherItems.filter((item) => item.id === "cereal" || item.id === "chocolate-whipped-cream"),
   ];
   const registered = new Set(data.cards.map((card) => card.id));
   for (const product of products) {

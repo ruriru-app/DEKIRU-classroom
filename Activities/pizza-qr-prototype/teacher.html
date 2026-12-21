@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MY PIZZA | 先生用QR</title>
+  <link rel="stylesheet" href="../shops/shop.css?v=2">
+  <link rel="stylesheet" href="../shops/teacher.css?v=1">
+  <script defer src="../../grade34/assets/ui/qrcode.js"></script>
+  <script defer src="../shops/qr.js?v=1"></script>
+  <script defer src="../shops/teacher.js?v=1"></script>
+</head>
+<body data-kind="pizza">
+  <header class="bar">
+    <a class="back" href="../shops/?activity=pizza&amp;teacher=1">‹　役をえらぶ</a>
+    <strong>MY PIZZA</strong>
+    <h1 class="role">先生用QR</h1>
+  </header>
+  <main>
+    <section class="display" aria-live="polite">
+      <h2 id="caption"></h2>
+      <p id="meaning"></p>
+      <button id="enlarge" type="button" aria-label="QRコードを大きく表示">
+        <canvas id="code" role="img"></canvas>
+        <span>タップして拡大</span>
+      </button>
+      <p id="instructions"></p>
+    </section>
+  </main>
+  <dialog aria-labelledby="large-title">
+    <h2 id="large-title"></h2>
+    <canvas id="large-code" role="img"></canvas>
+    <button type="button" autofocus>とじる</button>
+  </dialog>
+</body>
+</html>

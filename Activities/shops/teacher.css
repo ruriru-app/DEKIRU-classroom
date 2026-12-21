@@ -1,0 +1,40 @@
+.role {font:inherit}
+main {
+  display:grid;gap:var(--gap);margin:auto;
+  max-width:1240px;padding:var(--pad);min-height:calc(100dvh - 68px);
+}
+[data-kind=parfait] main {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+section,dialog {background:white;border:1px solid var(--line);border-radius:22px;text-align:center;color:var(--ink)}
+section {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;padding:var(--pad);min-width:0}
+section p {font-size:clamp(14px,1.25vw,18px);color:var(--muted)}
+#special-items {display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);width:100%;flex:1;max-height:640px}
+#special-items button {display:grid;grid-template-rows:1fr auto auto;align-items:center;justify-items:center;line-height:1.25;gap:3px;font-size:clamp(15px,1.5vw,22px);padding:8px 4px}
+#special-items img {height:clamp(65px,11vh,126px);width:100%;max-width:160px}
+#special-items button:last-child:nth-child(odd) {grid-column:1/-1;grid-template-columns:40% 60%;grid-template-rows:1fr 1fr}
+#special-items button:last-child:nth-child(odd) img {grid-row:span 2}
+#special-items button:last-child:nth-child(odd) span {align-self:end}
+#special-items button:last-child:nth-child(odd) small {align-self:start}
+#share {color:#285e86;border-color:#bcd9f0;font-size:15px;width:100%}
+#share[aria-pressed=true] {background:#ecf6ff;border-color:#5593bf}
+#caption {color:var(--accent);font-size:clamp(21px,2.3vw,34px);text-wrap:balance;scroll-margin-top:20px}
+#meaning {font-size:clamp(17px,1.6vw,24px)}
+#enlarge {padding:0 0 9px;max-width:100%;background:white;overflow:hidden}
+#enlarge span {display:block;font-size:14px;color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+canvas#code {width:min(100%,clamp(250px,calc(100dvh - 334px),520px));margin:auto}
+dialog {padding:15px;max-width:97vw;max-height:98dvh}
+dialog::backdrop {background:#231a2fb8}
+dialog h2 {font-size:clamp(19px,3vh,30px)}
+#large-code {display:block;width:min(86vw,calc(96dvh - 132px));margin:auto;image-rendering:pixelated}
+dialog button {min-width:140px}
+@media(max-width:940px){
+  main {--gap:8px;--pad:9px}
+  #special-items small {font-size:12px}
+}
+@media(max-width:690px){
+  [data-kind=parfait] main {grid-template-columns:1fr}
+  #special-items {flex:none}
+  .bar {padding:9px 6px;gap:6px}
+  .bar strong {font-size:17px}
+  .bar .back,.role {font-size:13px;padding:8px 6px}
+  #share {font-size:14px}
+}

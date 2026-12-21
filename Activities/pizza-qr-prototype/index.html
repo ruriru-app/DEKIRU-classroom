@@ -8,12 +8,14 @@
   <script defer src="vendor/jsQR.js"></script>
   <script defer src="catalog.js?v=7"></script>
   <script defer src="scanner.js?v=2"></script>
-  <script defer src="app.js?v=10"></script>
+  <link rel="stylesheet" href="../shops/basket.css?v=1">
+  <script defer src="../shops/basket.js?v=1"></script>
+  <script defer src="app.js?v=orders20"></script>
 </head>
 <body>
   <header class="page-header pizza-header">
     <div>
-      <a class="eyebrow" style="display:inline-block;padding:5px 0;letter-spacing:normal;font-size:16px;text-underline-offset:3px" href="../shops/?activity=pizza">‹　役をえらぶ</a>
+      <a id="roles" class="eyebrow" style="display:inline-block;padding:5px 0;letter-spacing:normal;font-size:16px;text-underline-offset:3px" href="../shops/?activity=pizza">‹　役をえらぶ</a>
       <h1>MY PIZZA</h1>
     </div>
     <div class="prep">
@@ -41,7 +43,10 @@
       <p class="hint placement-hint">具材をドラッグするか、具材を選んでピザをタップしよう。</p>
     </section>
     <aside>
-      <h2>買い物かご <span id="count">0</span></h2>
+      <div class="basket-heading">
+        <h2>買い物かご <span id="count">0</span></h2>
+        <button id="show-menu" type="button" aria-haspopup="dialog">メニュー</button>
+      </div>
       <div class="shop-phrase" lang="en">
         <strong>What do you want?</strong>
         <span>I want green peppers, please.</span>
@@ -49,14 +54,14 @@
         <span>Two, please.</span>
       </div>
       <button class="primary" id="scan" type="button">QRを読み取る</button>
-      <p id="status" role="status">英語で具材と数を注文しよう。QRを読むと、注文した数（1〜4個）がもらえます。</p>
+      <p id="status" role="status">英語で具材と数を注文しよう。QRを読むと、1回に1〜20個もらえます。</p>
       <div id="tray" aria-label="買い物かごの具材"></div>
       <div class="rotation-controls" role="group" aria-label="選んだ具材の向き">
         <button id="rotate-left" type="button" disabled><span aria-hidden="true">↶</span> 左に回す</button>
         <button id="rotate-right" type="button" disabled><span aria-hidden="true">↷</span> 右に回す</button>
       </div>
       <button id="return" type="button" disabled>選んだ具材をかごに戻す</button>
-      <p class="hint">1つのお店では、同じ具材を1度に4個まで注文できます。買い足すときは別のお店で注文しよう。ピザと買い物かごは自動で保存されます。</p>
+      <p class="hint">かごの「×」は残りの数です。1個ずつ取り出せます。ピザと買い物かごは自動で保存されます。</p>
     </aside>
   </main>
   <dialog id="camera" aria-labelledby="camera-title">

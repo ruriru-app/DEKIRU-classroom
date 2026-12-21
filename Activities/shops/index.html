@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>役をえらぼう | DEKIRU Classroom</title>
-  <link rel="stylesheet" href="shop.css?v=1">
+  <link rel="stylesheet" href="shop.css?v=2">
   <style>
     body {min-height:100dvh;display:grid;place-items:center; text-align:center}
     main {width:min(94%,840px);padding:22px 0}
@@ -16,6 +16,18 @@
     strong {font-size:clamp(20px,4.5vmin,38px);margin:9px 0}
     span {font-size:clamp(12px,2.3vmin,19px);color:var(--muted)}
     #customer {--edge:#a6d7c9;--soft:#effcf7}
+    body.teacher main {width:min(94%,1060px)}
+    .teacher nav {grid-template-columns:repeat(3,minmax(0,1fr))}
+    #teacher {--edge:#b6b8e8;--soft:#f4f3ff}
+    .teacher strong {font-size:clamp(20px,3.25vw,36px)}
+    .teacher span {font-size:clamp(12px,1.85vw,18px)}
+    @media(max-width:600px) and (orientation:portrait) {
+      .teacher nav {grid-template-columns:1fr;gap:16px}
+      .teacher a {display:grid;grid-template-columns:38% auto;padding:8px}
+      .teacher svg {grid-row:1/3;max-height:18dvh;margin:auto}
+      .teacher strong {align-self:end;font-size:22px}
+      .teacher span {align-self:start;font-size:14px}
+    }
     @media(max-width:540px) and (orientation:portrait) {
       nav {grid-template-columns:1fr;gap:22px}
       a {display:grid;grid-template-columns:40% auto}
@@ -74,14 +86,42 @@
       ['pizza',['MY PIZZA','pizza-qr-prototype']],
       ['parfait',['MY PARFAIT','parfait']]
     ]);
-    const requested = new URLSearchParams(location.search).get('activity');
+    const query = new URLSearchParams(location.search);
+    const requested = query.get('activity');
     const kind = apps.has(requested) ? requested : 'shape';
     const [title,folder] = apps.get(kind);
     document.body.dataset.kind = kind;
     document.getElementById('title').textContent = title;
     document.title = title + ' | 役をえらぼう';
-    document.getElementById('seller').href = '../' + folder + '/shop.html?v=1';
-    document.getElementById('customer').href = '../' + folder + '/?v=roles1';
+    const version = kind === 'shape' ? 1 : 2;
+    document.getElementById('seller').href = '../' + folder + '/shop.html?v=' + version;
+    document.getElementById('customer').href = '../' + folder + '/?v=roles' + version;
+    if (kind !== 'shape' && query.get('teacher') === '1') {
+      document.body.classList.add('teacher');
+      document.title = title + ' | 先生用';
+      document.querySelector('h2').textContent = '先生用';
+      const nav = document.querySelector('nav');
+      nav.setAttribute('aria-label','画面をえらぶ');
+      for (const link of nav.querySelectorAll('a')) link.href += '&teacher=1';
+      const teacher = document.createElement('a');
+      teacher.id = 'teacher';
+      teacher.href = '../' + folder + '/teacher.html';
+      teacher.innerHTML = `
+        <svg viewBox="0 0 240 174" aria-hidden="true">
+          <ellipse cx="120" cy="158" rx="95" ry="9" fill="#e8e6f7"/>
+          <g stroke="#474367" stroke-width="4" stroke-linejoin="round">
+            <rect x="34" y="15" width="172" height="142" rx="16" fill="#b8b3e9"/>
+            <rect x="45" y="26" width="150" height="120" rx="9" fill="#fff"/>
+          </g>
+          <g fill="none" stroke="#474367" stroke-width="8">
+            <path d="M80 46h30v30H80zM130 46h30v30h-30zM80 96h30v30H80z"/>
+            <path d="M130 92v14h14v20h20m-4-34v16m-34 18h7"/>
+          </g>
+          <path stroke="#474367" stroke-width="10" d="M90 61h10m40 0h10m-60 50h10"/>
+        </svg>
+        <strong>先生用QR</strong><span>${kind === 'parfait' ? '特別な具材・児童用の配布' : '児童用の配布'}</span>`;
+      nav.append(teacher);
+    }
   </script>
 </body>
 </html>

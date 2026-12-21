@@ -27,7 +27,7 @@ const buttons = {
 };
 const storageKey = 'dekiru-parfait-v2';
 const previousStorageKey = 'dekiru-parfait-v1';
-const welcome = '英語で具材と数を注文しよう。QRを読むと、注文した数（1〜4個）がもらえます。';
+const welcome = byId('status').textContent;
 const wrapAngle = degrees => ((degrees % 360) + 360) % 360;
 const layerEdges = [75.6, 62.4, 49.2, 36];
 const layerLimit = layerEdges.length - 1;
@@ -483,7 +483,8 @@ function render() {
   placedViews = [];
   let count = 0;
   const layers = pieces.filter(isFitted);
-  for (const piece of [...layers, ...pieces.filter(piece => !isFitted(piece))]) {
+  const ordered = [...layers, ...pieces.filter(piece => !isFitted(piece))];
+  for (const { piece, quantity } of ShopBasket.group(ordered, selected)) {
     const item = items.get(piece.ingredient);
     const button = document.createElement('button');
     const image = document.createElement('img');
@@ -510,8 +511,9 @@ function render() {
     const view = { button, piece, image };
     if (!isPlaced(piece)) {
       button.addEventListener('pointerdown', event => startDrag(event, view));
+      ShopBasket.label(button, quantity);
       tray.append(button);
-      count++;
+      count += quantity;
     } else {
       if (layer) {
         sizeLayer(button, layers.indexOf(piece));
@@ -533,32 +535,32 @@ function addPiece(id, item, shop) {
   pieces.push({ id, ingredient: item.id, shop, x: null, y: null, layer: false, rotation: 0, flipped: false });
 }
 
+// Only products on the student menu are available through the digital QR.
+const orderItems = shopGroups.flatMap(group => group.items);
+
 function receive(code) {
+  const order = ShopBasket.read(code, 'parfait', orderItems);
+  // Keep earlier printed cards, including the teacher-only ingredients.
   const legacy = /^dekiru:parfait:v1:([a-j]|teacher):([a-z-]+)$/.exec(code);
-  const grouped = /^dekiru:parfait:v2:(fruit|jelly|ice):([a-f]):([a-z-]+)$/.exec(code);
-  const counted = /^dekiru:parfait:v3:(fruit|jelly|ice):([a-f]):([a-z-]+):([1-4])$/.exec(code);
-  const order = counted || grouped;
-  const source = order ? order[1] + ':' + order[2] : legacy?.[1];
-  const ingredient = order ? order[3] : legacy?.[2];
-  const count = counted ? Number(counted[4]) : 1;
-  const fromTeacher = source === 'teacher';
-  const shop = shopDirectory.get(source);
-  const item = shop?.items.find(entry => entry.id === ingredient);
+  const paper = /^dekiru:parfait:v2:(fruit|jelly|ice):([a-f]):([a-z-]+)$/.exec(code)
+    || /^dekiru:parfait:v3:(fruit|jelly|ice):([a-f]):([a-z-]+):([1-4])$/.exec(code);
+  const source = paper ? paper[1] + ':' + paper[2] : legacy?.[1] ?? null;
+  const ingredient = paper ? paper[3] : legacy?.[2];
+  const item = order?.product ?? shopDirectory.get(source)?.items.find(entry => entry.id === ingredient);
   if (!item) return 'このQRはパフェの具材カードではありません。';
-  if (pieces.some(piece => piece.shop === source && piece.ingredient === item.id)) {
-    if (fromTeacher) return item.name + 'は先生から受け取りました。先生のカードは1種類につき1回使えます。';
-    return shop.name + 'で' + item.name + 'は買いました。買い足すときは別のお店で注文しよう。';
+  const count = order?.count ?? Number(paper?.[4] ?? 1);
+  const fromTeacher = source === 'teacher';
+  if (fromTeacher && pieces.some(piece => piece.shop === source && piece.ingredient === item.id)) {
+    return item.name + 'は先生から受け取りました。先生のカードは1種類につき1回使えます。';
   }
-  const baseId = source + ':' + item.id;
+  const batch = crypto.randomUUID();
   for (let index = 0; index < count; index++) {
-    const id = index === 0 ? baseId : baseId + ':' + (index + 1);
-    addPiece(id, item, source);
+    addPiece(batch + ':' + index, item, source);
   }
-  const singleQuantity = scatterCounts.has(item.id) ? '1回分' : item.quantity ?? (item.layer ? '1つ' : '1切れ');
-  const quantity = singleQuantity.replace(/^1/, String(count));
+  const unit = scatterCounts.has(item.id) ? '回分' : item.quantity || item.layer ? '個' : '切れ';
   status.textContent = fromTeacher
-    ? '先生から' + item.name + 'を' + quantity + '受け取りました！'
-    : shop.name + 'で' + item.name + 'を' + quantity + '買いました！';
+    ? '先生から' + item.name + 'を' + (item.quantity ?? (item.layer ? '1つ' : '1切れ')) + '受け取りました！'
+    : item.name + 'を' + count + unit + '買いました！' + (item.jelly ? ' ゼリーはグラスの中に入れよう。ほかの具材と合わせて3段までです。' : '');
   save();
   render();
   return null;

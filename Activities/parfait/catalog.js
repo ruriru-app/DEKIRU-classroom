@@ -69,7 +69,8 @@ window.ParfaitCatalog = {
     { id: 'whole-strawberry', name: '丸ごとのイチゴ', english: 'Whole strawberry', quantity: '1つ' },
     { id: 'diagonal-banana', name: '斜め切りのバナナ', english: 'Banana slice' },
     { id: 'sliced-melon', name: 'スライスしたメロン', english: 'Melon slice', image: 'assets/sliced-melon.webp?v=9' },
-    { id: 'cereal', name: 'シリアル', english: 'Cereal', layer: true, texture: 'assets/cereal-texture.webp?v=3' }
+    { id: 'cereal', name: 'シリアル', english: 'Cereal', layer: true, texture: 'assets/cereal-texture.webp?v=3' },
+    { id: 'chocolate-whipped-cream', name: 'チョコホイップ', english: 'Chocolate whipped cream', layer: true, layerColors: ['#bc8061', '#85492e'] }
   ].map(withParfaitImage),
   extras: [
     ...fruitRecipes.map(({ id, name }) => ({ id: id + '-sauce', name: name + 'ソース', sauce: true })),
