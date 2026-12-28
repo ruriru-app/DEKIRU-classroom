@@ -129,17 +129,18 @@
       app.innerHTML = heading('Activities and Games', 'Grade 5 &amp; 6', '#/') +
         '<section class="hero"><p>準備中です。</p></section>';
     } else {
+      const mapArtwork = 'assets/home-map.svg?v=2';
       app.innerHTML = `<nav class="island-map" aria-label="5・6年生の教材を選ぶ">
-        <img src="assets/home-map.svg" width="1920" height="1080" alt="" draggable="false">
+        <img src="${mapArtwork}" width="1920" height="1080" alt="" draggable="false">
         <svg class="island-layer-links" viewBox="0 0 1920 1080" role="group" aria-label="教材の島">
           <a class="map-grade5" href="#/book/nh5" aria-label="Grade 5　5年生のUnit一覧">
-            <use href="assets/home-map.svg#５年生"></use>
+            <use href="${mapArtwork}#５年生"></use>
           </a>
           <a class="map-grade6" href="#/book/nh6" aria-label="Grade 6　6年生のUnit一覧">
-            <use href="assets/home-map.svg#６年生"></use>
+            <use href="${mapArtwork}#６年生"></use>
           </a>
           <a class="map-activities" href="#/activities" aria-label="Activities and Games">
-            <use href="assets/home-map.svg#Activities-and-games"></use>
+            <use href="${mapArtwork}#Activities-and-games"></use>
           </a>
         </svg>
         <a class="map-phonics" href="../grade34/phonics.html?from=grade56" aria-label="Phonics　文字と音の練習"></a>
