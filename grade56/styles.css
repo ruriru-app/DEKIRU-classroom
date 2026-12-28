@@ -111,7 +111,7 @@ body:has(.island-map) .app-header { flex: none; }
   outline: 3px solid #244f73;
   box-shadow: 0 0 0 5px white;
 }
-/* The two transparent copies reuse the painted shapes for hit testing. */
+/* The transparent island layers reuse the painted shapes for hit testing. */
 .island-layer-links {
   position: absolute;
   inset: 0;
@@ -134,5 +134,4 @@ body:has(.island-map) .app-header { flex: none; }
   outline-offset: 2px;
 }
 /* Coordinates are relative to the original 1920 × 1080 artboard. */
-.map-activities  { --center-x: 63.0%; --center-y: 70.8%; --width: 10.7%; --height: 12.0%; }
 .map-phonics     { --center-x: 86.2%; --center-y: 12.5%; --width: 20.0%; --height: 8.6%; }
