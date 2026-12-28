@@ -61,10 +61,20 @@ body {font-family:'DEKIRU Andika','Yu Gothic',sans-serif;}
 @media(max-width:720px){.nhe-workspace{grid-template-columns:minmax(0,1fr);gap:16px}.nhe-sidebar{max-height:420px}.nhe-sidebar,.nhe-content{padding:16px}.nhe-workspace .page-heading h1{font-size:22px}}
 .top-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
 .unit-grid {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;}
-/* Keep the nine entries close to the grade heading on classroom screens. */
-.app-main:has(> .unit-grid) { padding-block: clamp(16px, 2.2vh, 28px); }
+/* Size the horizon to the viewport, even on a long, single-column Unit list. */
+.app-main:has(> .unit-grid) {
+  padding-block: clamp(16px, 2.2vh, 28px);
+  background: #77cffd url("assets/unit-seascape.svg") center top / auto clamp(540px, 89vh, 900px) repeat-x;
+}
+.app-main:has(> .unit-grid) .eyebrow { color: #325d7b; }
 .app-main:has(> .unit-grid) > .page-heading { margin-bottom: 16px; }
 .unit-grid { gap: clamp(12px, 1.8vh, 20px); }
+/* The illustration fits the height established by the Unit tiles in its row. */
+.unit-island { position: relative; min-width: 0; }
+.unit-island svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+@media (max-width: 720px) {
+  .unit-island { height: clamp(140px, 42vw, 200px); }
+}
 /* Match the left stripe to the grade's flag on the island map. */
 .unit-grid[data-book="nh5"] { --flag-color: #fcaa46; }
 .unit-grid[data-book="nh6"] { --flag-color: #1e9efc; }

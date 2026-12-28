@@ -1,9 +1,12 @@
 (() => {
   'use strict';
+  const mapArtwork = 'assets/home-map.svg?v=2';
   const books = {
     nh5: {
       title: 'NEW HORIZON Elementary 5',
       grade: '5年生',
+      islandLayer: '５年生',
+      islandViewBox: '248 282 662 404',
       units: [
         {
           title: "Hello, friends!",
@@ -50,6 +53,8 @@
     nh6: {
       title: 'NEW HORIZON Elementary 6',
       grade: '6年生',
+      islandLayer: '６年生',
+      islandViewBox: '1019 282 670 404',
       units: [
         {
           title: "This is me!",
@@ -220,11 +225,11 @@
               </span>
             </button>`;
           }).join('')}
-          <button type="button" class="unit-tile" data-route="#/phonics/${key}">
-            <span class="unit-kicker">文字と音の練習</span>
-            <strong lang="en">Phonics</strong>
-            <span class="unit-focus">文字と音のきまりを使って単語を読む</span>
-          </button>
+          <div class="unit-island">
+            <svg viewBox="${book.islandViewBox}" role="img" aria-label="${book.grade}の島">
+              <use href="${mapArtwork}#${book.islandLayer}"></use>
+            </svg>
+          </div>
         </section>`;
     } else if(book && page==='unit' && window.NheUnits.get(key,number)) {
       renderUnit(key,book,Number(number));
@@ -239,15 +244,14 @@
       app.innerHTML = heading('Activities and Games', 'Grade 5 &amp; 6', '#/') +
         '<section class="hero"><p>準備中です。</p></section>';
     } else {
-      const mapArtwork = 'assets/home-map.svg?v=2';
       app.innerHTML = `<nav class="island-map" aria-label="5・6年生の教材を選ぶ">
         <img src="${mapArtwork}" width="1920" height="1080" alt="" draggable="false">
         <svg class="island-layer-links" viewBox="0 0 1920 1080" role="group" aria-label="教材の島">
           <a class="map-grade5" href="#/book/nh5" aria-label="Grade 5　5年生のUnit一覧">
-            <use href="${mapArtwork}#５年生"></use>
+            <use href="${mapArtwork}#${books.nh5.islandLayer}"></use>
           </a>
           <a class="map-grade6" href="#/book/nh6" aria-label="Grade 6　6年生のUnit一覧">
-            <use href="${mapArtwork}#６年生"></use>
+            <use href="${mapArtwork}#${books.nh6.islandLayer}"></use>
           </a>
           <a class="map-activities" href="#/activities" aria-label="Activities and Games">
             <use href="${mapArtwork}#Activities-and-games"></use>
