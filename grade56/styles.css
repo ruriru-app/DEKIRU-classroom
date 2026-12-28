@@ -61,6 +61,48 @@ body {font-family:'DEKIRU Andika','Yu Gothic',sans-serif;}
 @media(max-width:720px){.nhe-workspace{grid-template-columns:minmax(0,1fr);gap:16px}.nhe-sidebar{max-height:420px}.nhe-sidebar,.nhe-content{padding:16px}.nhe-workspace .page-heading h1{font-size:22px}}
 .top-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
 .unit-grid {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;}
+/* Keep the nine entries close to the grade heading on classroom screens. */
+.app-main:has(> .unit-grid) { padding-block: clamp(16px, 2.2vh, 28px); }
+.app-main:has(> .unit-grid) > .page-heading { margin-bottom: 16px; }
+.unit-grid { gap: clamp(12px, 1.8vh, 20px); }
+/* Match the left stripe to the grade's flag on the island map. */
+.unit-grid[data-book="nh5"] { --flag-color: #fcaa46; }
+.unit-grid[data-book="nh6"] { --flag-color: #1e9efc; }
+.unit-grid .unit-tile {
+  min-width: 0;
+  min-height: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  flex-direction: column;
+  gap: 0;
+  padding: 14px clamp(15px, 1.5vw, 23px) 16px;
+  border: 1px solid #dededb;
+  border-left: 8px solid var(--flag-color);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(64 57 48 / 6%);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.unit-tile .unit-kicker { color: #655e58; font-size: 14px; font-weight: 700; line-height: 1.3; }
+.unit-tile strong { margin-top: 2px; font-size: clamp(20px, 1.65vw, 25px); line-height: 1.23; }
+.unit-tile .unit-focus { margin-top: 7px; font-size: 15px; line-height: 1.45; }
+.unit-tile .unit-examples {
+  display: grid;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #eeedeb;
+  color: #494f55;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.unit-grid .unit-tile:hover { box-shadow: 0 3px 12px rgb(64 57 48 / 14%); }
+.unit-grid .unit-tile:focus-visible { outline: 3px solid #285c88; outline-offset: 3px; }
+@media (min-width: 721px) and (max-width: 950px) {
+  .unit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); }
+}
 .page-heading h1 {font-size:clamp(24px,3vw,38px);}
 .back-button {width:44px;height:44px;}
 .back-button img {width:34px;height:34px;display:block;}

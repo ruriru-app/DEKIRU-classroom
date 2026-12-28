@@ -1,8 +1,98 @@
 (() => {
   'use strict';
   const books = {
-    nh5: {title:'NEW HORIZON Elementary 5', grade:'5年生', color:'pink', units:['Hello, friends!','Happy birthday!','Can you play dodgeball?','Who is this?','Let’s go to the zoo.','At a restaurant.','Welcome to Japan!','Who is your hero?']},
-    nh6: {title:'NEW HORIZON Elementary 6', grade:'6年生', color:'blue', units:['This is me!','My Daily Schedule','My Weekend','Let’s see the world.','Where is it from?','Save the animals.','My Best Memory','My Future, My Dream']}
+    nh5: {
+      title: 'NEW HORIZON Elementary 5',
+      grade: '5年生',
+      units: [
+        {
+          title: "Hello, friends!",
+          focus: "名前のつづりや好きなものをたずねる",
+          examples: ["How do you spell your name?", "What sport do you like?"]
+        },
+        {
+          title: "Happy birthday!",
+          focus: "誕生日や欲しいものをたずねる",
+          examples: ["When is your birthday?", "What do you want for your birthday?"]
+        },
+        {
+          title: "Can you play dodgeball?",
+          focus: "can・can’t でできることを伝える",
+          examples: ["Can you play the piano?", "Yes, I can. / No, I can’t."]
+        },
+        {
+          title: "Who is this?",
+          focus: "he・she を使って身近な人を紹介する",
+          examples: ["This is Yui. She is my friend.", "She can play the piano."]
+        },
+        {
+          title: "Let’s go to the zoo.",
+          focus: "場所をたずね、道順を伝える",
+          examples: ["Where is the zoo?", "Go straight. Turn left."]
+        },
+        {
+          title: "At a restaurant.",
+          focus: "料理を注文し、値段をたずねる",
+          examples: ["What would you like?", "I’d like a hamburger. How much is it?"]
+        },
+        {
+          title: "Welcome to Japan!",
+          focus: "want to で行きたい場所やしたいことを伝える",
+          examples: ["I want to go to Kyoto.", "I want to see a temple."]
+        },
+        {
+          title: "Who is your hero?",
+          focus: "あこがれの人と、その人の得意なことを紹介する",
+          examples: ["My hero is my sister.", "She is good at swimming."]
+        },
+      ]
+    },
+    nh6: {
+      title: 'NEW HORIZON Elementary 6',
+      grade: '6年生',
+      units: [
+        {
+          title: "This is me!",
+          focus: "出身地や自分の宝物を伝える",
+          examples: ["I’m from Japan.", "My treasure is my guitar."]
+        },
+        {
+          title: "My Daily Schedule",
+          focus: "時刻と頻度を使って、ふだんの生活を伝える",
+          examples: ["What time do you usually get up?", "I usually get up at six."]
+        },
+        {
+          title: "My Weekend",
+          focus: "過去形で週末にしたことや感想を伝える",
+          examples: ["How was your weekend?", "I went to the park. It was fun."]
+        },
+        {
+          title: "Let’s see the world.",
+          focus: "旅行に誘い、現地でできることを伝える",
+          examples: ["Let’s go to Italy!", "You can see the Colosseum."]
+        },
+        {
+          title: "Where is it from?",
+          focus: "食材や持ち物がどこから来たかを伝える",
+          examples: ["Where is the beef from?", "It’s from Australia."]
+        },
+        {
+          title: "Save the animals.",
+          focus: "生き物のすみかと、守るためにできることを伝える",
+          examples: ["Sea turtles live in the ocean.", "We can pick up trash."]
+        },
+        {
+          title: "My Best Memory",
+          focus: "過去形で学校行事の思い出を伝える",
+          examples: ["My best memory is our school trip.", "We went to Kyoto."]
+        },
+        {
+          title: "My Future, My Dream",
+          focus: "want to で入りたい部活や将来の夢を伝える",
+          examples: ["I want to join the tennis club.", "I want to be a vet."]
+        },
+      ]
+    },
   };
   const app = document.getElementById('app');
   let vocabulary = null;
@@ -48,9 +138,10 @@
     try {const saved=JSON.parse(localStorage.getItem(storageKey));if(Array.isArray(saved))selected=saved;} catch {storageError=true;}
     const available=new Set(groups.flatMap(g=>g.cards.map(c=>c.id)));
     vocabulary={groups,storageKey,selected:new Set(selected.filter(id=>available.has(id)))};
-    document.title='Unit '+unit+' — '+book.units[unit-1]+' | '+book.title;
+    const title=book.units[unit-1].title;
+    document.title='Unit '+unit+' — '+title+' | '+book.title;
     const tiles=activityTiles(key,unit);
-    app.innerHTML=`<div class="nhe-workspace"><aside class="nhe-sidebar">${heading(book.units[unit-1],book.title+' Unit '+unit,'#/book/'+key)}<h2>使用する単語を選ぶ <small data-nhe-count></small></h2>${groups.map(g=>`<details class="word-group"><summary><span class="group-check"><input type="checkbox" aria-label="${g.label}をまとめて選択" data-nhe-group="${g.id}" ${g.cards.length?'':'disabled'}><span data-nhe-group-label>${g.label}</span><span>（${g.cards.length}）</span></span></summary><div class="word-group-items">${g.cards.map(c=>`<button class="word-chip" data-nhe-word="${escape(c.id)}" aria-pressed="false">${escape(c.english)}</button>`).join('')||'<p>追加の単語はありません。</p>'}</div></details>`).join('')}<p class="nhe-save-status" role="status">${storageError?'保存状態を読み込めませんでした。':''}</p></aside><section class="nhe-content">${heading(book.units[unit-1],book.title+' Unit '+unit,'#/book/'+key)}<div class="nhe-sections">${['Words and Phrases','Small Talk','Make Sentences','Activities'].map(name=>`<details><summary>${name}</summary><div class="nhe-section-body">${name==='Activities'&&tiles?'<div class="feature-grid">'+tiles+'</div>':'<p>準備中です。教材・活動はこれから追加します。</p>'}</div></details>`).join('')}</div></section></div>`;
+    app.innerHTML=`<div class="nhe-workspace"><aside class="nhe-sidebar">${heading(title,book.title+' Unit '+unit,'#/book/'+key)}<h2>使用する単語を選ぶ <small data-nhe-count></small></h2>${groups.map(g=>`<details class="word-group"><summary><span class="group-check"><input type="checkbox" aria-label="${g.label}をまとめて選択" data-nhe-group="${g.id}" ${g.cards.length?'':'disabled'}><span data-nhe-group-label>${g.label}</span><span>（${g.cards.length}）</span></span></summary><div class="word-group-items">${g.cards.map(c=>`<button class="word-chip" data-nhe-word="${escape(c.id)}" aria-pressed="false">${escape(c.english)}</button>`).join('')||'<p>追加の単語はありません。</p>'}</div></details>`).join('')}<p class="nhe-save-status" role="status">${storageError?'保存状態を読み込めませんでした。':''}</p></aside><section class="nhe-content">${heading(title,book.title+' Unit '+unit,'#/book/'+key)}<div class="nhe-sections">${['Words and Phrases','Small Talk','Make Sentences','Activities'].map(name=>`<details><summary>${name}</summary><div class="nhe-section-body">${name==='Activities'&&tiles?'<div class="feature-grid">'+tiles+'</div>':'<p>準備中です。教材・活動はこれから追加します。</p>'}</div></details>`).join('')}</div></section></div>`;
     renderUnitMakeSentences(key,unit);
     try{if(sessionStorage.getItem('dekiru:nhe-return-activities')===key+':'+unit){app.querySelector('.nhe-sections details:last-child').open=true;sessionStorage.removeItem('dekiru:nhe-return-activities');}}catch{}
     updateVocabulary(false);
@@ -115,11 +206,30 @@
     document.title='DEKIRU Classroom for Grade 5 & 6';
     if(page==='book' && book) {
       document.title=book.title+' | DEKIRU Classroom';
-      app.innerHTML=heading(book.title,book.grade,'#/')+`<section class="unit-grid">${book.units.map((title,i)=>`<button class="unit-tile ${book.color}" data-route="#/unit/${key}/${i+1}"><span>Unit ${i+1}</span><strong>${title}</strong></button>`).join('')}<button class="unit-tile activities" data-route="#/phonics/${key}"><span>文字と音の練習</span><strong>Phonics</strong></button></section>`;
+      app.innerHTML = heading(book.title, book.grade, '#/') + `
+        <section class="unit-grid" data-book="${key}" aria-label="${book.grade}の単元一覧">
+          ${book.units.map(({title, focus, examples}, index) => {
+            const number = index + 1;
+            return `<button type="button" class="unit-tile" data-route="#/unit/${key}/${number}"
+                aria-labelledby="unit-${number}-label unit-${number}-title" aria-describedby="unit-${number}-focus unit-${number}-examples">
+              <span class="unit-kicker" id="unit-${number}-label" lang="en">Unit ${number}</span>
+              <strong id="unit-${number}-title" lang="en">${escape(title)}</strong>
+              <span class="unit-focus" id="unit-${number}-focus">${escape(focus)}</span>
+              <span class="unit-examples" id="unit-${number}-examples" lang="en">
+                ${examples.map(line => `<span>${escape(line)}</span>`).join('')}
+              </span>
+            </button>`;
+          }).join('')}
+          <button type="button" class="unit-tile" data-route="#/phonics/${key}">
+            <span class="unit-kicker">文字と音の練習</span>
+            <strong lang="en">Phonics</strong>
+            <span class="unit-focus">文字と音のきまりを使って単語を読む</span>
+          </button>
+        </section>`;
     } else if(book && page==='unit' && window.NheUnits.get(key,number)) {
       renderUnit(key,book,Number(number));
     } else if(book && (page==='phonics' || (page==='unit' && /^[1-8]$/.test(number)))) {
-      const title=page==='phonics'?'Phonics':`Unit ${number} — ${book.units[Number(number)-1]}`;
+      const title=page==='phonics'?'Phonics':`Unit ${number} — ${book.units[Number(number)-1].title}`;
       document.title=title+' | '+book.title;
       app.innerHTML=heading(title,book.title,'#/book/'+key)+`<section class="hero"><h2>準備中</h2><p>${page==='phonics'?'カードの収録・表示方法は、これから追加します。':'このUnitの教材は、これから追加します。'}</p></section>`;
       const tiles=page==='unit'?activityTiles(key,Number(number)):'';
