@@ -69,3 +69,50 @@ body {font-family:'DEKIRU Andika','Yu Gothic',sans-serif;}
 #settings-button{padding:0;border:0;background:transparent;overflow:hidden;flex:none}#settings-button img{display:block;width:100%;height:100%;margin:0;pointer-events:none}
 .restaurant-phrase-controls{display:grid;grid-template-columns:1fr 1fr 160px;gap:18px;padding:18px}.restaurant-phrase-controls label{display:flex;flex-direction:column;gap:8px;font-weight:700}.restaurant-phrase-controls select,.restaurant-phrase-controls input{width:100%;font:inherit;border:1px solid #d9d1ca;border-radius:10px;padding:12px;background:#fff;color:inherit}.restaurant-phrase-row{display:flex;align-items:center;gap:18px;padding:16px 22px;background:#fff;border:1px solid #e6ded7;border-radius:16px;margin:12px 20px}.restaurant-phrase-row button{flex:0 0 48px;min-height:48px;border:0;border-radius:50%;background:#c5ddf1;font-size:25px;cursor:pointer}.restaurant-phrase-row p{font-size:clamp(24px,3vw,40px);margin:0;line-height:1.6;overflow-wrap:anywhere}.nhe-restaurant-phrases>h2,.restaurant-help,.nhe-restaurant-phrases>[role=status]{margin:20px}.restaurant-help{font-size:13px;color:#7a6e65}@media(max-width:850px){.restaurant-phrase-controls{grid-template-columns:1fr}.restaurant-phrase-row{margin:10px;gap:12px;padding:14px}.restaurant-phrase-row p{font-size:25px}}
 .restaurant-test-cards{position:relative;z-index:2;margin-top:12px}.restaurant-test-cards summary{width:fit-content;cursor:pointer;padding:10px 12px;border:1px solid #ffc1d7;border-radius:12px;background:#fff1f6;color:var(--ink);font-size:13px;font-weight:700}.restaurant-test-cards summary:focus-visible{outline:3px solid #78a8db;outline-offset:2px}.restaurant-test-cards .town-entry-actions{margin-top:12px;justify-content:flex-start;flex-wrap:wrap;gap:8px}.restaurant-test-cards a{font-size:13px}
+
+/* Size the map and its four links together beneath the shared header. */
+body:has(.island-map) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+body:has(.island-map) .app-header { flex: none; }
+.app-main:has(.island-map) {
+  display: flex;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-height: 0;
+  padding: 0;
+  background: #bde7fd;
+}
+.island-map {
+  position: relative;
+  flex: none;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 16 / 9;
+  margin-inline: auto;
+}
+.island-map img { display: block; width: 100%; height: auto; }
+.island-map a {
+  position: absolute;
+  left: var(--center-x);
+  top: var(--center-y);
+  width: max(44px, var(--width));
+  height: max(44px, var(--height));
+  transform: translate(-50%, -50%);
+  border-radius: 10px;
+  touch-action: manipulation;
+}
+.island-map a:hover { background: rgb(255 255 255 / 12%); }
+.island-map a:focus-visible {
+  outline: 3px solid #244f73;
+  box-shadow: 0 0 0 5px white;
+}
+/* Coordinates are relative to the original 1920 × 1080 artboard. */
+.map-grade5      { --center-x: 38.2%; --center-y: 32.4%; --width: 10.0%; --height: 11.9%; }
+.map-grade6      { --center-x: 75.0%; --center-y: 32.4%; --width: 10.0%; --height: 11.9%; }
+.map-activities  { --center-x: 63.0%; --center-y: 70.8%; --width: 10.7%; --height: 12.0%; }
+.map-phonics     { --center-x: 86.2%; --center-y: 12.5%; --width: 20.0%; --height: 8.6%; }

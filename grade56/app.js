@@ -7,6 +7,7 @@
   const app = document.getElementById('app');
   let vocabulary = null;
   let pronunciation = null;
+  let mapResizeObserver;
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function activityTiles(key,unit) {
     const world=key==='nh6'&&unit===5?'<a class="feature-tile" href="../games/world-map.html?book=nh6&amp;unit=5"><strong>Map of the World</strong><p>国の場所・英語名・日本への輸入品を調べる</p></a>':'';
@@ -102,6 +103,7 @@
     return `<section class="page-heading"><button class="back-button" data-route="${back}" aria-label="戻る"><img src="../grade34/assets/ui/originals/戻る.svg" alt=""></button><div><p class="eyebrow">${subtitle}</p><h1>${title}</h1></div></section>`;
   }
   function render() {
+    mapResizeObserver?.disconnect();
     pronunciation?.close();pronunciation=null;
     vocabulary=null;
     const [page,key,number] = location.hash.replace(/^#\/?/,'').split('/');
@@ -122,8 +124,23 @@
       app.innerHTML=heading(title,book.title,'#/book/'+key)+`<section class="hero"><h2>準備中</h2><p>${page==='phonics'?'カードの収録・表示方法は、これから追加します。':'このUnitの教材は、これから追加します。'}</p></section>`;
       const tiles=page==='unit'?activityTiles(key,Number(number)):'';
       if(tiles)app.insertAdjacentHTML('beforeend','<section class="hero"><h2>Activities</h2><div class="feature-grid">'+tiles+'</div></section>');
+    } else if (page === 'activities') {
+      document.title = 'Activities and Games | DEKIRU Classroom';
+      app.innerHTML = heading('Activities and Games', 'Grade 5 &amp; 6', '#/') +
+        '<section class="hero"><p>準備中です。</p></section>';
     } else {
-      app.innerHTML=`<section class="hero"><p class="eyebrow">授業をもっと楽しく、準備はもっと手軽に</p><h1>DEKIRU Classroom<br><span>for Grade 5 &amp; 6</span></h1><p>教科書を選んでください。</p></section><section class="top-grid" aria-label="教科書">${Object.entries(books).map(([key,book])=>`<button class="entry-tile ${book.color}" data-route="#/book/${key}"><span class="entry-kicker">${book.grade}</span><strong>${book.title}</strong><span>Unit一覧へ</span></button>`).join('')}</section>`;
+      app.innerHTML = `<nav class="island-map" aria-label="5・6年生の教材を選ぶ">
+        <img src="assets/home-map.svg" width="1920" height="1080" alt="" draggable="false">
+        <a class="map-grade5" href="#/book/nh5" aria-label="Grade 5　5年生のUnit一覧"></a>
+        <a class="map-grade6" href="#/book/nh6" aria-label="Grade 6　6年生のUnit一覧"></a>
+        <a class="map-activities" href="#/activities" aria-label="Activities and Games"></a>
+        <a class="map-phonics" href="../grade34/phonics.html?from=grade56" aria-label="Phonics　文字と音の練習"></a>
+      </nav>`;
+      // Center the first view while allowing a wide map to be panned on smaller screens.
+      const centerMap = () => { app.scrollLeft = (app.scrollWidth - app.clientWidth) / 2; };
+      centerMap();
+      mapResizeObserver = new ResizeObserver(centerMap);
+      mapResizeObserver.observe(app);
     }
     window.scrollTo(0,0);
   }
