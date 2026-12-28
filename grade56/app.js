@@ -131,8 +131,14 @@
     } else {
       app.innerHTML = `<nav class="island-map" aria-label="5・6年生の教材を選ぶ">
         <img src="assets/home-map.svg" width="1920" height="1080" alt="" draggable="false">
-        <a class="map-grade5" href="#/book/nh5" aria-label="Grade 5　5年生のUnit一覧"></a>
-        <a class="map-grade6" href="#/book/nh6" aria-label="Grade 6　6年生のUnit一覧"></a>
+        <svg class="island-layer-links" viewBox="0 0 1920 1080" role="group" aria-label="学年の島">
+          <a class="map-grade5" href="#/book/nh5" aria-label="Grade 5　5年生のUnit一覧">
+            <use href="assets/home-map.svg#５年生"></use>
+          </a>
+          <a class="map-grade6" href="#/book/nh6" aria-label="Grade 6　6年生のUnit一覧">
+            <use href="assets/home-map.svg#６年生"></use>
+          </a>
+        </svg>
         <a class="map-activities" href="#/activities" aria-label="Activities and Games"></a>
         <a class="map-phonics" href="../grade34/phonics.html?from=grade56" aria-label="Phonics　文字と音の練習"></a>
       </nav>`;

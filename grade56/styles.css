@@ -96,7 +96,7 @@ body:has(.island-map) .app-header { flex: none; }
   margin-inline: auto;
 }
 .island-map img { display: block; width: 100%; height: auto; }
-.island-map a {
+.island-map > a {
   position: absolute;
   left: var(--center-x);
   top: var(--center-y);
@@ -106,13 +106,33 @@ body:has(.island-map) .app-header { flex: none; }
   border-radius: 10px;
   touch-action: manipulation;
 }
-.island-map a:hover { background: rgb(255 255 255 / 12%); }
-.island-map a:focus-visible {
+.island-map > a:hover { background: rgb(255 255 255 / 12%); }
+.island-map > a:focus-visible {
   outline: 3px solid #244f73;
   box-shadow: 0 0 0 5px white;
 }
+/* The two transparent copies reuse the painted shapes for hit testing. */
+.island-layer-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.island-layer-links use {
+  opacity: 0;
+  pointer-events: visiblePainted;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.island-layer-links a:hover use, .island-layer-links a:focus-visible use {
+  opacity: .3;
+  filter: brightness(1.55);
+}
+.island-layer-links a:focus-visible {
+  outline: 3px solid #244f73;
+  outline-offset: 2px;
+}
 /* Coordinates are relative to the original 1920 × 1080 artboard. */
-.map-grade5      { --center-x: 38.2%; --center-y: 32.4%; --width: 10.0%; --height: 11.9%; }
-.map-grade6      { --center-x: 75.0%; --center-y: 32.4%; --width: 10.0%; --height: 11.9%; }
 .map-activities  { --center-x: 63.0%; --center-y: 70.8%; --width: 10.7%; --height: 12.0%; }
 .map-phonics     { --center-x: 86.2%; --center-y: 12.5%; --width: 20.0%; --height: 8.6%; }
