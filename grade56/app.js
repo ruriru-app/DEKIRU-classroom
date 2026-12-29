@@ -228,6 +228,14 @@
       teacherUrl: '../games/ruriru-restaurant.html',
       teacherScreen: 'ゲーム',
       studentUrl: '../games/ruriru-restaurant.html'
+    }, {
+      title: 'RuRiRu BURGER SHOP',
+      unitLabel: 'Unit6',
+      summary: 'ハンバーガー店の店員になって、英語で接客しましょう。初めはLEVEL 1の屋台を選び、マイクを確認して開店します。「What would you like?」とたずね、お客さんの注文を聞いて、商品の「＋」で必要な数をトレーにのせます。「Here you are.」と品物を渡し、合計金額を「It’s ～ yen.」と伝えましょう。星を3つ獲得すると、次のお店で遊べます。',
+      sampleImage: 'assets/ruriru-burger-shop-preview.webp',
+      teacherUrl: '../Activities/ruriru-burger-shop/index.html',
+      teacherScreen: 'ゲーム',
+      studentUrl: '../Activities/ruriru-burger-shop/index.html'
     }],
     Grade6: [],
     others: [{
