@@ -62,18 +62,34 @@ body {font-family:'DEKIRU Andika','Yu Gothic',sans-serif;}
 .top-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
 .unit-grid {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;}
 /* Size the horizon to the viewport, even on a long, single-column Unit list. */
+body:has(.unit-grid) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
 .app-main:has(> .unit-grid) {
-  padding-block: clamp(16px, 2.2vh, 28px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-block: clamp(16px, 2.2vh, 28px) 8px;
   background: #77cffd url("assets/unit-seascape.svg") center top / auto clamp(540px, 89vh, 900px) repeat-x;
 }
-.app-main:has(> .unit-grid) .eyebrow { color: #325d7b; }
 .app-main:has(> .unit-grid) > .page-heading { margin-bottom: 16px; }
-.unit-grid { gap: clamp(12px, 1.8vh, 20px); }
-/* The illustration fits the height established by the Unit tiles in its row. */
-.unit-island { position: relative; min-width: 0; }
-.unit-island svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.app-main:has(> .unit-grid) > .page-heading > div { padding-block: calc(.5lh + 4px); }
+.unit-grid {
+  position: relative;
+  flex: auto;
+  align-content: start;
+  gap: clamp(12px, 1.8vh, 20px);
+}
+/* Anchor the island at its original grid line and use the space below the cards. */
+.unit-island { position: absolute; grid-area: 3 / 3 / auto / 4; inset: 0; }
+.unit-island svg { display: block; width: 100%; height: 100%; }
 @media (max-width: 720px) {
-  .unit-island { height: clamp(140px, 42vw, 200px); }
+  .unit-island { position: static; grid-area: auto; }
+  .unit-island svg { height: auto; }
 }
 /* Match the left stripe to the grade's flag on the island map. */
 .unit-grid[data-book="nh5"] { --flag-color: #fcaa46; }
@@ -112,6 +128,7 @@ body {font-family:'DEKIRU Andika','Yu Gothic',sans-serif;}
 .unit-grid .unit-tile:focus-visible { outline: 3px solid #285c88; outline-offset: 3px; }
 @media (min-width: 721px) and (max-width: 950px) {
   .unit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); }
+  .unit-island { grid-area: 4 / 2 / auto / 3; }
 }
 .page-heading h1 {font-size:clamp(24px,3vw,38px);}
 .back-button {width:44px;height:44px;}

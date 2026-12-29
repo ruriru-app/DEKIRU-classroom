@@ -196,7 +196,8 @@
     if(save)try{localStorage.setItem(storageKey,JSON.stringify([...selected]));app.querySelector('.nhe-save-status').textContent='';}catch{app.querySelector('.nhe-save-status').textContent='このブラウザーに選択を保存できません。';}
   }
   function heading(title, subtitle, back) {
-    return `<section class="page-heading"><button class="back-button" data-route="${back}" aria-label="戻る"><img src="../grade34/assets/ui/originals/戻る.svg" alt=""></button><div><p class="eyebrow">${subtitle}</p><h1>${title}</h1></div></section>`;
+    const eyebrow = subtitle ? `<p class="eyebrow">${subtitle}</p>` : '';
+    return `<section class="page-heading"><button class="back-button" data-route="${back}" aria-label="戻る"><img src="../grade34/assets/ui/originals/戻る.svg" alt=""></button><div>${eyebrow}<h1>${title}</h1></div></section>`;
   }
   function render() {
     mapResizeObserver?.disconnect();
@@ -211,7 +212,7 @@
     document.title='DEKIRU Classroom for Grade 5 & 6';
     if(page==='book' && book) {
       document.title=book.title+' | DEKIRU Classroom';
-      app.innerHTML = heading(book.title, book.grade, '#/') + `
+      app.innerHTML = heading(book.title, '', '#/') + `
         <section class="unit-grid" data-book="${key}" aria-label="${book.grade}の単元一覧">
           ${book.units.map(({title, focus, examples}, index) => {
             const number = index + 1;
@@ -226,7 +227,7 @@
             </button>`;
           }).join('')}
           <div class="unit-island">
-            <svg viewBox="${book.islandViewBox}" role="img" aria-label="${book.grade}の島">
+            <svg viewBox="${book.islandViewBox}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="${book.grade}の島">
               <use href="${mapArtwork}#${book.islandLayer}"></use>
             </svg>
           </div>
