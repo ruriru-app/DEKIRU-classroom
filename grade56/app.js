@@ -203,7 +203,7 @@
     Grade5: [],
     Grade6: [],
     others: [{
-      title: 'アルファベットビンゴ',
+      title: 'Alphabet Bingo',
       summary: '大文字・小文字を選び、26文字のうち25文字を5×5のマスに並べます。「おまかせで並べる」も使えます。シートが完成したら、先生が抽選した文字をタップして○をつけ、たて・よこ・ななめのビンゴを目指します。',
       sampleImage: 'assets/alphabet-bingo-sheet-preview.webp',
       teacherUrl: '../grade34/alphabet-bingo.html?view=draw',
@@ -256,8 +256,7 @@
       ${folders.map(name => `<section class="activity-panel" role="tabpanel" data-folder="${name}"
         id="folder-${name}" aria-labelledby="tab-${name}" tabindex="0" ${name === selected ? '' : 'hidden'}>
         <div class="activity-list-pane">
-          <h2>教材一覧</h2>
-          ${activityCatalog[name].length ? `<ul class="activity-list">
+          ${activityCatalog[name].length ? `<ul class="activity-list" aria-label="教材を選ぶ">
             ${activityCatalog[name].map((item, index) => `<li><button type="button"
               class="activity-choice" data-item="${index}" aria-pressed="${index === 0}"
               aria-controls="overview-${name}">${escape(item.title)}</button></li>`).join('')}
