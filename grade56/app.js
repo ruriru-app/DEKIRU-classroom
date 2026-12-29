@@ -227,8 +227,7 @@
     return `<h2>${item ? escape(item.title) : '教材プレビュー'}</h2>
       <figure class="activity-preview">${preview}</figure>
       <div class="activity-summary" aria-live="polite">
-        <h3>概要</h3>
-        ${item ? `<p>${escape(item.summary)}</p>` : '<p class="activity-hint">教材を選ぶと、ここに概要が表示されます。</p>'}
+        ${item ? `<p>${escape(item.summary)}</p>` : '<p class="activity-hint">教材を選ぶと、ここに説明が表示されます。</p>'}
       </div>
       <div class="activity-launch">
         <div class="activity-launch-buttons">

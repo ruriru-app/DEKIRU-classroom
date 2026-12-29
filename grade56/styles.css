@@ -114,6 +114,10 @@ body:has(.unit-grid, .activity-folders) {
   gap: 12px;
 }
 .activity-tabs {
+  /* Meet the folder's inner band by covering its 1px top border. */
+  position: relative;
+  top: 1px;
+  z-index: 1;
   display: flex;
   align-items: end;
   margin-inline-start: auto;
@@ -149,7 +153,6 @@ body:has(.unit-grid, .activity-folders) {
   touch-action: manipulation;
 }
 .activity-tabs button[aria-selected="true"] {
-  z-index: 1;
   padding-block: 13px;
   box-shadow: inset 0 5px var(--folder-accent);
 }
@@ -175,7 +178,6 @@ body:has(.unit-grid, .activity-folders) {
 .activity-overview-pane { display: flex; flex-direction: column; border-inline-start: 1px solid #e1e4e5; }
 .activity-detail { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .activity-panel h2 { margin: 0 0 18px; font-size: clamp(19px, 1.6vw, 25px); }
-.activity-panel h3 { margin: 0 0 10px; font-size: clamp(18px, 1.45vw, 23px); }
 .activity-panel p { margin: 0; line-height: 1.65; white-space: pre-line; }
 .activity-hint { color: #57646d; }
 .activity-preview {
@@ -227,7 +229,7 @@ body:has(.unit-grid, .activity-folders) {
 .activity-launch input { width: 100%; margin-top: 6px; padding: 7px 10px; }
 .activity-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 0;
   margin: 0;
@@ -250,7 +252,6 @@ body:has(.unit-grid, .activity-folders) {
 .activity-choice:hover { border-color: var(--folder-edge); }
 .activity-choice[aria-pressed="true"] {
   border-color: var(--folder-edge);
-  background: var(--folder-face);
   box-shadow: inset 4px 0 var(--folder-accent);
 }
 .activity-tabs button:focus-visible, .activity-panel:focus-visible, .activity-choice:focus-visible,
