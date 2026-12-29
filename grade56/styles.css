@@ -155,15 +155,16 @@ body:has(.unit-grid, .activity-folders) {
 }
 .activity-tabs button:hover { color: #132636; }
 .activity-panel {
+  --folder-band: clamp(3px, .45vw, 7px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   flex: 1;
   min-height: 240px;
-  border: clamp(6px, .9vw, 14px) solid var(--folder-face);
+  border: 1px solid var(--folder-accent);
   border-radius: 18px;
-  padding: 1px;
+  padding: var(--folder-band);
   background: #fffefa;
-  box-shadow: inset 0 0 0 1px var(--folder-accent);
+  box-shadow: inset 0 0 0 var(--folder-band) var(--folder-face);
 }
 .activity-panel[hidden] { display: none; }
 .activity-list-pane, .activity-overview-pane {
