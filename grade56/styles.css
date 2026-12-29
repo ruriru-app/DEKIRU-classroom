@@ -199,7 +199,25 @@ body:has(.unit-grid, .activity-folders) {
   object-fit: contain;
 }
 .activity-launch { margin-top: auto; padding-top: 18px; }
+.activity-print { margin-bottom: 14px; }
+.activity-print summary {
+  width: fit-content;
+  padding-block: 8px;
+  color: #34414a;
+  font-weight: 700;
+  cursor: pointer;
+}
+.activity-print p { margin: 4px 0 8px; }
+.activity-print-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  max-width: 320px;
+  gap: 8px;
+}
+.activity-print-row a { padding-block: 9px; color: #24577a; text-underline-offset: 3px; }
 .activity-launch-buttons { display: flex; gap: 10px; }
+.activity-launch-buttons:has(> :nth-child(3)) { flex-wrap: wrap; }
 .activity-launch-buttons > * {
   display: inline-flex;
   align-items: center;

@@ -208,7 +208,12 @@
       sampleImage: 'assets/alphabet-bingo-sheet-preview.webp',
       teacherUrl: '../grade34/alphabet-bingo.html?view=draw',
       teacherScreen: '抽選画面',
-      studentUrl: '../grade34/alphabet-bingo-sheet.html'
+      studentUrl: '../grade34/alphabet-bingo-sheet.html',
+      openStudentGame: true,
+      printSheets: [
+        { paper: 'B5・1面', uppercase: 'downloads/alphabet-bingo-uppercase-b5.pdf', lowercase: 'downloads/alphabet-bingo-lowercase-b5.pdf' },
+        { paper: 'B4・2面', uppercase: 'downloads/alphabet-bingo-uppercase-b4-2up.pdf', lowercase: 'downloads/alphabet-bingo-lowercase-b4-2up.pdf' }
+      ]
     }, {
       title: 'Alphabet Touch',
       summary: '文字の種類とレベルを選び、「START」を押します。画面に並んだ文字を、大文字なら A → B → C、小文字なら a → b → c の順にタップしましょう。「組み合わせ」では A → a → B → b と交互に進みます。最後の文字までタップすると、クリアタイムと自己ベストを確認できます。',
@@ -231,13 +236,27 @@
       : `<button type="button" disabled>${teacherLabel}</button>`;
     const student = item?.studentUrl
       ? `data-activity-copy="${escape(new URL(item.studentUrl, document.baseURI).href)}"` : 'disabled';
+    const game = item?.openStudentGame && item.studentUrl
+      ? `<a data-activity-open href="${escape(item.studentUrl)}" target="_blank" rel="noopener noreferrer"
+          aria-label="ゲームを別ウインドウで開く">ゲームを開く <span aria-hidden="true">↗</span></a>` : '';
+    const printSheets = item?.printSheets ? `<details class="activity-print">
+      <summary>手書き用ビンゴシートを印刷</summary>
+      <p>B5のシート1枚で4回遊べます。PDFと同じ用紙サイズを選び、倍率100%で印刷してください。</p>
+      ${item.printSheets.map(sheet => `<div class="activity-print-row">
+        <strong>${escape(sheet.paper)}</strong>
+        <a href="${escape(sheet.uppercase)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(sheet.paper)} 大文字用PDF">大文字用</a>
+        <a href="${escape(sheet.lowercase)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(sheet.paper)} 小文字用PDF">小文字用</a>
+      </div>`).join('')}
+    </details>` : '';
     return `<h2>${item ? escape(item.title) : '教材プレビュー'}</h2>
       <figure class="activity-preview">${preview}</figure>
       <div class="activity-summary" aria-live="polite">
         ${item ? `<p>${escape(item.summary)}</p>` : '<p class="activity-hint">教材を選ぶと、ここに説明が表示されます。</p>'}
       </div>
       <div class="activity-launch">
+        ${printSheets}
         <div class="activity-launch-buttons">
+          ${game}
           ${teacher}
           <button type="button" ${student}>児童配布用URLをコピー</button>
         </div>
