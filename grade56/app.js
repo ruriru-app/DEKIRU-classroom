@@ -202,11 +202,24 @@
   const activityCatalog = {
     Grade5: [{
       title: 'RuRiRu Town',
-      summary: 'Unit 5「Let’s go to the zoo.」の道案内ゲームです。「START」のA〜Nから出発地点を選びます。「GO STRAIGHT」で次の交差点まで進み、「TURN LEFT」「TURN RIGHT」で左や右を向きます。ペアで目的地を決めたら、一人が英語で道を案内し、もう一人が聞いたとおりにキャラクターを動かしてみましょう。',
-      sampleImage: 'assets/ruriru-town-preview.webp',
-      teacherUrl: '../games/ruriru-town.html',
+      unitLabel: 'Unit5',
       teacherScreen: 'ゲーム',
-      studentUrl: '../games/ruriru-town.html'
+      levels: [{
+        label: 'Level 1',
+        url: '../games/ruriru-town.html',
+        sampleImage: 'assets/ruriru-town-preview.webp',
+        summary: 'Unit 5「Let’s go to the zoo.」の道案内ゲームです。「START」のA〜Nから出発地点を選びます。「GO STRAIGHT」で次の交差点まで進み、「TURN LEFT」「TURN RIGHT」で左や右を向きます。ペアで目的地を決めたら、一人が英語で道を案内し、もう一人が聞いたとおりにキャラクターを動かしてみましょう。'
+      }, {
+        label: 'Level 2',
+        url: '../games/ruriru-town-level2.html',
+        sampleImage: 'assets/ruriru-town-level2-preview.webp',
+        summary: 'A〜Nから出発地点を選びます。「Go straight.」で1区画、「Go straight for just a little bit.」で半区画進みます。左右に曲がれるのは交差点です。ペアで町の施設を一つ決め、進む距離も英語で伝えて、お店や建物の前まで案内してみましょう。'
+      }, {
+        label: 'Level 3',
+        url: '../games/ruriru-town-level3.html',
+        sampleImage: 'assets/ruriru-town-level3-preview.webp',
+        summary: 'A〜Nから出発地点を選び、地図か一覧で目的地を決めます。「音声入力」を押して「Go straight.」などの指示を一文ずつ話しましょう。聞き取った英文を確認して「動かす」を押します。目的地が見えたら「You can see it on your right.」のように、どちら側にあるか伝えてゴールしましょう。'
+      }]
     }],
     Grade6: [],
     others: [{
@@ -231,7 +244,22 @@
     }]
   };
 
-  function activityOverview(item) {
+  function activityOverview(activity) {
+    const title = activity ? escape(activity.title) : '教材プレビュー';
+    if (!activity?.levels) return `<h2>${title}</h2>${activityContent(activity)}`;
+    return `<div class="activity-level-heading">
+      <h2>${title}</h2>
+      <div class="activity-levels" role="group" aria-label="${title}のレベル">
+        ${activity.levels.map((level, index) => `<button type="button" data-level="${index}"
+          aria-pressed="${index === 0}">${escape(level.label)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="activity-level-content">${activityContent(activity, activity.levels[0])}</div>`;
+  }
+
+  function activityContent(activity, level) {
+    const item = level ? { ...activity, ...level, title: activity.title + ' ' + level.label,
+      teacherUrl: level.url, studentUrl: level.url } : activity;
     const preview = item?.sampleImage
       ? `<img loading="lazy" src="${escape(item.sampleImage)}" alt="${escape(item.title)}の児童用画面">`
       : `<span>${item ? 'サンプル画面は準備中です。' : 'サンプル画面'}</span>`;
@@ -261,8 +289,7 @@
         <button type="submit">PDF作成</button>
       </div>
     </form>` : '';
-    return `<h2>${item ? escape(item.title) : '教材プレビュー'}</h2>
-      <figure class="activity-preview">${preview}</figure>
+    return `<figure class="activity-preview">${preview}</figure>
       <div class="activity-summary" aria-live="polite">
         ${item ? `<p>${escape(item.summary)}</p>` : '<p class="activity-hint">教材を選ぶと、ここに説明が表示されます。</p>'}
       </div>
@@ -298,7 +325,7 @@
           ${activityCatalog[name].length ? `<ul class="activity-list" aria-label="教材を選ぶ">
             ${activityCatalog[name].map((item, index) => `<li><button type="button"
               class="activity-choice" data-item="${index}" aria-pressed="${index === 0}"
-              aria-controls="overview-${name}">${escape(item.title)}</button></li>`).join('')}
+              aria-controls="overview-${name}">${escape(item.title)}${item.unitLabel ? ` <small class="activity-unit-label">${escape(item.unitLabel)}</small>` : ''}</button></li>`).join('')}
           </ul>` : '<p class="activity-hint">教材は準備中です。</p>'}
         </div>
         <div class="activity-overview-pane">
@@ -309,16 +336,27 @@
 
     for (const panel of app.querySelectorAll('.activity-panel')) {
       const choices = panel.querySelectorAll('.activity-choice');
+      const overview = panel.querySelector('.activity-detail');
       for (const choice of choices) {
         choice.addEventListener('click', () => {
+          if (choice.getAttribute('aria-pressed') === 'true') return;
           const item = activityCatalog[panel.dataset.folder][Number(choice.dataset.item)];
           for (const button of choices) {
             button.setAttribute('aria-pressed', String(button === choice));
           }
-          const overview = document.getElementById(choice.getAttribute('aria-controls'));
           overview.innerHTML = activityOverview(item);
         });
       }
+      overview.addEventListener('click', event => {
+        const button = event.target.closest('button[data-level]');
+        if (!button || button.getAttribute('aria-pressed') === 'true') return;
+        const choice = panel.querySelector('.activity-choice[aria-pressed="true"]');
+        const activity = activityCatalog[panel.dataset.folder][choice.dataset.item];
+        for (const other of overview.querySelectorAll('button[data-level]')) {
+          other.setAttribute('aria-pressed', String(other === button));
+        }
+        overview.querySelector('.activity-level-content').innerHTML = activityContent(activity, activity.levels[button.dataset.level]);
+      });
     }
     const tabs = Array.from(app.querySelectorAll('.activity-tabs [role="tab"]'));
     function selectTab(selectedTab) {
