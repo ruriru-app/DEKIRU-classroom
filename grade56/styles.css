@@ -199,23 +199,41 @@ body:has(.unit-grid, .activity-folders) {
   object-fit: contain;
 }
 .activity-launch { margin-top: auto; padding-top: 18px; }
-.activity-print { margin-bottom: 14px; }
-.activity-print summary {
-  width: fit-content;
-  padding-block: 8px;
+.activity-print {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 14px;
   color: #34414a;
-  font-weight: 700;
+}
+.activity-print strong { font-size: 15px; }
+.activity-print-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.activity-print select, .activity-print button {
+  height: 38px;
+  padding-inline: 6px;
+  border: 1px solid #9eacb6;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
   cursor: pointer;
 }
-.activity-print p { margin: 4px 0 8px; }
-.activity-print-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  max-width: 320px;
-  gap: 8px;
+.activity-print button {
+  border-color: var(--folder-edge);
+  background: var(--folder-face);
+  font-weight: 700;
+  white-space: nowrap;
 }
-.activity-print-row a { padding-block: 9px; color: #24577a; text-underline-offset: 3px; }
+@media (max-width: 850px) {
+  .activity-print-controls { gap: 4px; }
+  .activity-print select, .activity-print button { padding-inline: 3px; font-size: 13px; }
+}
 .activity-launch-buttons { display: flex; gap: 10px; }
 .activity-launch-buttons:has(> :nth-child(3)) { flex-wrap: wrap; }
 .activity-launch-buttons > * {
@@ -274,6 +292,7 @@ body:has(.unit-grid, .activity-folders) {
   box-shadow: inset 4px 0 var(--folder-accent);
 }
 .activity-tabs button:focus-visible, .activity-panel:focus-visible, .activity-choice:focus-visible,
+.activity-print :focus-visible,
 .activity-launch-buttons > :focus-visible {
   outline: 3px solid #285c88;
   outline-offset: -5px;

@@ -211,8 +211,8 @@
       studentUrl: '../grade34/alphabet-bingo-sheet.html',
       openStudentGame: true,
       printSheets: [
-        { paper: 'B5・1面', uppercase: 'downloads/alphabet-bingo-uppercase-b5.pdf', lowercase: 'downloads/alphabet-bingo-lowercase-b5.pdf' },
-        { paper: 'B4・2面', uppercase: 'downloads/alphabet-bingo-uppercase-b4-2up.pdf', lowercase: 'downloads/alphabet-bingo-lowercase-b4-2up.pdf' }
+        { paper: 'B5縦 1人分', uppercase: 'downloads/alphabet-bingo-uppercase-b5.pdf', lowercase: 'downloads/alphabet-bingo-lowercase-b5.pdf' },
+        { paper: 'B4横 2人分', uppercase: 'downloads/alphabet-bingo-uppercase-b4-2up.pdf', lowercase: 'downloads/alphabet-bingo-lowercase-b4-2up.pdf' }
       ]
     }, {
       title: 'Alphabet Touch',
@@ -239,15 +239,21 @@
     const game = item?.openStudentGame && item.studentUrl
       ? `<a data-activity-open href="${escape(item.studentUrl)}" target="_blank" rel="noopener noreferrer"
           aria-label="ゲームを別ウインドウで開く">ゲームを開く <span aria-hidden="true">↗</span></a>` : '';
-    const printSheets = item?.printSheets ? `<details class="activity-print">
-      <summary>手書き用ビンゴシートを印刷</summary>
-      <p>B5のシート1枚で4回遊べます。PDFと同じ用紙サイズを選び、倍率100%で印刷してください。</p>
-      ${item.printSheets.map(sheet => `<div class="activity-print-row">
-        <strong>${escape(sheet.paper)}</strong>
-        <a href="${escape(sheet.uppercase)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(sheet.paper)} 大文字用PDF">大文字用</a>
-        <a href="${escape(sheet.lowercase)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(sheet.paper)} 小文字用PDF">小文字用</a>
-      </div>`).join('')}
-    </details>` : '';
+    const printSheets = item?.printSheets?.length ? `<form class="activity-print" aria-label="手書き用ビンゴシート"
+        action="${escape(item.printSheets[0].uppercase)}" method="get" target="_blank" rel="noopener noreferrer">
+      <strong>手書き用ビンゴシート</strong>
+      <div class="activity-print-controls">
+        <select aria-label="文字の種類" data-sheet-case>
+          <option value="uppercase">大文字用</option><option value="lowercase">小文字用</option>
+        </select>
+        <select aria-label="用紙と人数" data-sheet-paper>
+          ${item.printSheets.map(sheet => `<option data-uppercase="${escape(sheet.uppercase)}"
+            data-lowercase="${escape(sheet.lowercase)}">${escape(sheet.paper)}</option>`).join('')}
+        </select>
+        <input type="hidden" name="v" value="2">
+        <button type="submit">PDF作成</button>
+      </div>
+    </form>` : '';
     return `<h2>${item ? escape(item.title) : '教材プレビュー'}</h2>
       <figure class="activity-preview">${preview}</figure>
       <div class="activity-summary" aria-live="polite">
@@ -411,6 +417,13 @@
     if(word&&vocabulary){const id=word.dataset.nheWord;vocabulary.selected.has(id)?vocabulary.selected.delete(id):vocabulary.selected.add(id);updateVocabulary();return;}
     const target=event.target.closest('[data-route]');
     if(target) location.hash=target.dataset.route;
+  });
+  app.addEventListener('submit', event => {
+    const form = event.target;
+    if (!form.matches('.activity-print')) return;
+    const letterCase = form.querySelector('[data-sheet-case]').value;
+    const paper = form.querySelector('[data-sheet-paper]').selectedOptions[0];
+    form.action = paper.dataset[letterCase];
   });
   app.addEventListener('change',event=>{
     const input=event.target.closest('[data-nhe-group]');
