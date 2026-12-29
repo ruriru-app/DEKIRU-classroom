@@ -236,6 +236,14 @@
       teacherUrl: '../Activities/ruriru-burger-shop/index.html',
       teacherScreen: 'ゲーム',
       studentUrl: '../Activities/ruriru-burger-shop/index.html'
+    }, {
+      title: 'RuRiRu PARTY SHOPPING',
+      unitLabel: 'Unit6',
+      summary: 'お客さんになって、パーティーの買い出しに出かけましょう。買い物リストの店名を押して入店し、「I’d like …, please.」で品物と数をまとめて注文します。「How much is it?」とたずねたら、聞こえた金額をテンキーで入力して「支払う」を押しましょう。リストの品物が全部そろったら「会場へ向かう」を押します。',
+      sampleImage: 'assets/ruriru-party-shopping-preview.webp',
+      teacherUrl: '../Activities/ruriru-party-shopping/index.html',
+      teacherScreen: 'ゲーム',
+      studentUrl: '../Activities/ruriru-party-shopping/index.html'
     }],
     Grade6: [],
     others: [{
