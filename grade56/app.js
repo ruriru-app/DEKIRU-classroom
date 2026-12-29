@@ -227,8 +227,11 @@
             </button>`;
           }).join('')}
           <div class="unit-island">
-            <svg viewBox="${book.islandViewBox}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="${book.grade}の島">
-              <use href="${mapArtwork}#${book.islandLayer}"></use>
+            <svg viewBox="${book.islandViewBox}" preserveAspectRatio="xMidYMin meet">
+              <a href="#/" aria-label="${book.grade}の島から5・6年生用トップページへ">
+                <title>5・6年生用トップページに戻る</title>
+                <use href="${mapArtwork}#${book.islandLayer}"></use>
+              </a>
             </svg>
           </div>
         </section>`;
