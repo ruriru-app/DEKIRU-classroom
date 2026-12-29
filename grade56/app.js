@@ -199,8 +199,11 @@
     const eyebrow = subtitle ? `<p class="eyebrow">${subtitle}</p>` : '';
     return `<section class="page-heading"><button class="back-button" data-route="${back}" aria-label="戻る"><img src="../grade34/assets/ui/originals/戻る.svg" alt=""></button><div>${eyebrow}<h1>${title}</h1></div></section>`;
   }
+  // Folder entries contain a title and a summary, in classroom display order.
+  const activityCatalog = { Grade5: [], Grade6: [], others: [] };
+
   function renderActivityFolders() {
-    const folders = ['Grade5', 'Grade6', 'others'];
+    const folders = Object.keys(activityCatalog);
     const previous = app.querySelector('.activity-tabs [aria-selected="true"]')?.dataset.folder;
     const selected = previous || folders[0];
     document.title = 'Activities & Games | DEKIRU Classroom';
@@ -215,10 +218,36 @@
       </div>
       ${folders.map(name => `<section class="activity-panel" role="tabpanel" data-folder="${name}"
         id="folder-${name}" aria-labelledby="tab-${name}" tabindex="0" ${name === selected ? '' : 'hidden'}>
-        <div class="activity-folder-content"></div>
+        <div class="activity-list-pane">
+          <h2>教材一覧</h2>
+          ${activityCatalog[name].length ? `<ul class="activity-list">
+            ${activityCatalog[name].map((item, index) => `<li><button type="button"
+              class="activity-choice" data-item="${index}" aria-pressed="false"
+              aria-controls="overview-${name}">${escape(item.title)}</button></li>`).join('')}
+          </ul>` : '<p class="activity-hint">教材は準備中です。</p>'}
+        </div>
+        <div class="activity-overview-pane">
+          <h2>概要</h2>
+          <div id="overview-${name}" aria-live="polite" aria-atomic="true">
+            <p class="activity-hint">教材を選ぶと、ここに概要が表示されます。</p>
+          </div>
+        </div>
       </section>`).join('')}
     </div>`;
 
+    for (const panel of app.querySelectorAll('.activity-panel')) {
+      const choices = panel.querySelectorAll('.activity-choice');
+      for (const choice of choices) {
+        choice.addEventListener('click', () => {
+          const item = activityCatalog[panel.dataset.folder][Number(choice.dataset.item)];
+          for (const button of choices) {
+            button.setAttribute('aria-pressed', String(button === choice));
+          }
+          const overview = document.getElementById(choice.getAttribute('aria-controls'));
+          overview.innerHTML = `<h3>${escape(item.title)}</h3><p>${escape(item.summary)}</p>`;
+        });
+      }
+    }
     const tabs = Array.from(app.querySelectorAll('.activity-tabs [role="tab"]'));
     function selectTab(selectedTab) {
       for (const tab of tabs) {
