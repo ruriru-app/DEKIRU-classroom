@@ -244,6 +244,14 @@
       teacherUrl: '../Activities/ruriru-party-shopping/index.html',
       teacherScreen: 'ゲーム',
       studentUrl: '../Activities/ruriru-party-shopping/index.html'
+    }, {
+      title: 'NUMBER CATCH!',
+      unitLabel: 'Unit6',
+      summary: '英語で聞こえた数を、数字で答えるゲームです。10問か20問を選んで「START」を押しましょう。聞こえた数字をテンキーで入力し、「CHECK」で答え合わせをします。もう一度聞きたいときは「NORMAL」、ゆっくり聞きたいときは「SLOW」を押します。間違えても、同じ問題にもう一度挑戦できます。',
+      sampleImage: 'assets/number-catch-preview.webp',
+      teacherUrl: '../Activities/NUMBER_CATCH_v0.1.0.html',
+      teacherScreen: 'ゲーム',
+      studentUrl: '../Activities/NUMBER_CATCH_v0.1.0.html'
     }],
     Grade6: [],
     others: [{
