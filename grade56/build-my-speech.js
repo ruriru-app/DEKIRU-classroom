@@ -8,19 +8,27 @@ window.SpeechEditor=(()=>{
  }
  function mount(root,{preset,catalog,store}){
   root.dataset.speechUnit=preset.unitId;
-  const restored=store.load(preset);let state=restored.state,cards=null,summaryView=null,disposed=false,zoomOpen=false;
+  const basePreset=preset;
+  const restored=store.load(basePreset);let state=restored.state,cards=null,summaryView=null,disposed=false,zoomOpen=false;
   const bookLabel={nh5:'NHE5',nh6:'NHE6',lt1:"Let’s Try! 1",lt2:"Let’s Try! 2"}[preset.book]||preset.book;
   root.innerHTML='<header class="speech-header"><div class="speech-heading"><small>'+esc(bookLabel)+' Unit '+preset.unit+'　'+esc(preset.title)+'</small><h1>BUILD MY SPEECH</h1></div><p data-speech-status role="status"></p></header><div class="speech-layout"><nav aria-label="話す内容"><div data-step-menu></div></nav><section class="speech-workspace" aria-label="文を作る"><div data-editor-controls></div><div class="talk-stage-wrap"><button type="button" class="talk-stage-zoom" data-zoom-toggle aria-expanded="false" aria-controls="speech-zoom" aria-label="文カードの大きさを調整">＋</button><button type="button" class="sentence-fullscreen fullscreen-button" data-speech-fullscreen aria-pressed="false" aria-label="全画面表示" title="全画面表示">⛶</button><div id="speech-zoom" class="talk-zoom-controls" hidden><label for="speech-zoom-range">大きさ <output data-zoom-output></output></label><input id="speech-zoom-range" data-zoom type="range" min="10" max="400" step="1" aria-label="文カードの大きさ"><button type="button" data-auto>元のサイズに戻す</button></div><div class="talk-stage" data-speech-stage></div></div><div class="speech-input-host"></div></section></div>';
   const status=root.querySelector('[data-speech-status]'),menu=root.querySelector('[data-step-menu]'),controls=root.querySelector('[data-editor-controls]'),stage=root.querySelector('[data-speech-stage]'),inputRoot=root.querySelector('.speech-input-host');
   status.textContent=restored.message;status.dataset.saved=String(restored.status==='saved');
   function notify(message){status.textContent=message;}
   const audio=window.SentenceAudio.create({root,getRate:()=>state.ui.rate,getEnabled:()=>state.ui.sound&&!(state.ui.stepId==='summary'&&state.ui.summaryReordering),onError:notify});
-  const inputs=window.SpeechInputs.mount(inputRoot,{preset,getState:()=>state,catalog,dispatch});
+  let inputs;
+  function bindInputs(){
+   preset=window.SpeechModel.forState(basePreset,state);
+   inputs?.dispose();
+   inputs=window.SpeechInputs.mount(inputRoot,{preset,getState:()=>state,catalog,dispatch});
+  }
+  bindInputs();
   function dispatch(action){
    const focused=document.activeElement;const focusAttribute=focused&&root.contains(focused)?[...focused.attributes].find(a=>/^data-(speech-step|speech-optional|speech-choice|speech-slot|speech-variant|filter|rate|sound|clear|zoom|writing|reorder)$/.test(a.name)):null;
-   const result=window.SpeechModel.reduce(preset,state,action);if(!result.ok){notify(result.error);return result;}
-   state=result.state;const saved=store.save(preset,state);status.dataset.saved=String(saved.ok);notify(saved.ok?'✓ この端末に自動保存':saved.message);
+   const result=window.SpeechModel.reduce(basePreset,state,action);if(!result.ok){notify(result.error);return result;}
+   state=result.state;const saved=store.save(basePreset,state);status.dataset.saved=String(saved.ok);notify(saved.ok?'✓ この端末に自動保存':saved.message);
    // Drafts save without replacing focused/composing inputs.
+   if(action.type==='add-free-row'||action.type==='remove-free-row')bindInputs();
    if(action.type!=='draft'){render();if(focusAttribute)root.querySelector('['+focusAttribute.name+'="'+CSS.escape(focusAttribute.value)+'"]')?.focus({preventScroll:true});}return result;
   }
   async function copySpeech(){
@@ -31,7 +39,7 @@ window.SpeechEditor=(()=>{
   }
   function render(){
    if(disposed)return;audio.stop();cards?.dispose();cards=null;summaryView?.dispose();summaryView=null;
-   let number=0;menu.innerHTML=preset.steps.map(s=>'<div class="speech-menu-item">'+(s.required?'<span class="speech-required-number">'+(++number)+'</span>':'<input type="checkbox" data-speech-optional="'+s.id+'" aria-label="'+esc(s.label)+'をまとめに入れる"'+(state.optionalEnabled[s.id]?' checked':'')+'>')+'<button type="button" data-speech-step="'+s.id+'" aria-current="'+(state.ui.stepId===s.id?'step':'false')+'">'+esc(s.label)+'</button></div>').join('')+'<button type="button" class="speech-summary-entry" data-speech-step="summary" aria-current="'+(state.ui.stepId==='summary'?'step':'false')+'">まとめ</button><button type="button" class="speech-copy-entry" data-copy-speech>スピーチをコピーする</button><p class="speech-copy-status" data-speech-copy-status role="status" hidden></p><textarea class="speech-copy-fallback" data-speech-copy-fallback aria-label="コピーするスピーチ" rows="5" readonly hidden></textarea>';
+   let number=0;menu.innerHTML=preset.steps.map(s=>'<div class="speech-menu-item">'+(s.required?'<span class="speech-required-number">'+(++number)+'</span>':'<input type="checkbox" data-speech-optional="'+s.id+'" aria-label="'+esc(s.label)+'をまとめに入れる"'+(state.optionalEnabled[s.id]?' checked':'')+'>')+'<button type="button" data-speech-step="'+s.id+'" aria-current="'+(state.ui.stepId===s.id?'step':'false')+'">'+esc(s.label)+'</button></div>').join('')+(preset.expandFreeRows?'<button type="button" class="speech-add-free" data-add-free-row>＋ 自由英作を追加</button>':'')+'<button type="button" class="speech-summary-entry" data-speech-step="summary" aria-current="'+(state.ui.stepId==='summary'?'step':'false')+'">まとめ</button><button type="button" class="speech-copy-entry" data-copy-speech>スピーチをコピーする</button><p class="speech-copy-status" data-speech-copy-status role="status" hidden></p><textarea class="speech-copy-fallback" data-speech-copy-fallback aria-label="コピーするスピーチ" rows="5" readonly hidden></textarea>';
    const step=preset.steps.find(s=>s.id===state.ui.stepId);
    stage.classList.toggle('speech-summary-stage',!step);
    root.querySelector('.talk-stage-wrap').classList.toggle('speech-summary-wrap',!step);
@@ -39,6 +47,9 @@ window.SpeechEditor=(()=>{
    if(!step){inputs.render('');summaryView=window.SpeechSummary.mount(stage,{preset,getState:()=>state,dispatch,audio,toolbar:controls,audioControls,speakerIcon});summaryView.render();return;}
    const slots=window.SpeechModel.editableSlots(preset,state,step.id);
    controls.innerHTML='<div class="talk-topbar"><div class="talk-rules speech-rules" aria-label="文の組み立ての色分け">'+roles.map(([role,label])=>'<span class="talk-rule role-'+role+'">'+label+'</span>').join('')+'</div>'+audioControls(state.ui)+'</div><div class="speech-tools"><strong>'+esc(step.label)+'</strong><button type="button" data-reset'+(!preset.slots.some(s=>s.ownerStepId===step.id)&&!step.variants?' disabled':'')+'>↺ この文をもどす</button></div>'+(step.variants?'<div class="speech-variants">'+step.variants.map(v=>'<button type="button" data-speech-variant="'+v.id+'" aria-pressed="'+(state.stepVariants[step.id]===v.id)+'">'+esc(v.label)+'</button>').join('')+'</div>':'');
+   if(state.extraFreeRows?.some(n=>step.id==='free-'+n)){
+    controls.querySelector('.speech-tools').insertAdjacentHTML('beforeend','<button type="button" data-remove-free-row>この自由英作欄を削除</button>');
+   }
    cards=window.SentenceCards.create({root,resolveImage:t=>t.imageUrl||catalog.card(t.cardId)?.imageUrl||'',iconUrl:speakerIcon,audio:{speak:(text,element)=>audio.speak(text,element.isConnected?element:stage.querySelector('[data-speech-slot="'+CSS.escape(state.ui.slotId)+'"]')),sentence:(text,parts,element)=>audio.sentence(text,parts,element,state.ui.clearSpeech)},contractions:preset.contractions,onSelect(id){
     const openSentenceInput=!state.slotValues[id]&&slots.some(s=>s.id===id&&s.inputType==='free-sentence');
     dispatch({type:'ui',patch:{slotId:id,inputOpen:openSentenceInput}});
@@ -69,6 +80,14 @@ window.SpeechEditor=(()=>{
   }
   function click(e){const b=e.target.closest('button');if(!b||!root.contains(b))return;
    if(b.dataset.speechStep){zoomOpen=false;dispatch({type:'ui',patch:{stepId:b.dataset.speechStep}});}
+   else if(b.hasAttribute('data-add-free-row')){
+    dispatch({type:'add-free-row'});
+    inputRoot.querySelector('[data-word-input]')?.focus();
+   }
+   else if(b.hasAttribute('data-remove-free-row')&&window.confirm('この自由英作欄を削除しますか？')){
+    dispatch({type:'remove-free-row',stepId:state.ui.stepId});
+    menu.querySelector('[aria-current="step"]')?.focus();
+   }
    else if(b.hasAttribute('data-copy-speech'))copySpeech();
    else if(b.dataset.speechVariant)dispatch({type:'variant',stepId:state.ui.stepId,variantId:b.dataset.speechVariant});
    else if(b.hasAttribute('data-sound'))dispatch({type:'ui',patch:{sound:!state.ui.sound}});

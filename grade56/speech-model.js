@@ -64,9 +64,16 @@ window.SpeechModel=(()=>{
    else state.sentenceOrder.splice(index,0,id);
   }
  }
+ function forState(p,state){
+  if(!p.expandFreeRows)return p;
+  const rows=state.extraFreeRows||[];
+  if(p.freeRows===rows||(!p.freeRows&&!rows.length))return p;
+  return p.expandFreeRows(rows);
+ }
  function initialState(p){
   const errors=validatePreset(p);if(errors.length)throw new Error(errors.join('; '));
   const state={schemaVersion:1,unitId:p.unitId,slotValues:{},stepVariants:{},optionalEnabled:{},sentenceOrder:[],myWords:{},drafts:{},ui:{stepId:p.steps[0].id,slotId:'',filters:{},rate:.55,sound:true,clearSpeech:false,zoomPercent:null,summaryWriting:false,summaryAudio:false,summaryReordering:false,inputOpen:false}};
+  if(p.expandFreeRows)state.extraFreeRows=p.freeRows||[];
   for(const step of p.steps){if(step.variants?.length)state.stepVariants[step.id]=step.defaultVariantId;if(!step.required)state.optionalEnabled[step.id]=false;}
   for(const slot of p.slots){if(slot.allowMyWords)state.myWords[slot.myWordsGroupId]||=[];state.slotValues[slot.id]=canonical(p,state,slot,slot.defaultValue,true);if(!state.slotValues[slot.id]&&!slot.optional)throw new Error('Invalid default '+slot.id);}
   state.ui.slotId=editableSlots(p,state,state.ui.stepId)[0]?.id||'';ensureOrder(p,state);return state;
@@ -80,13 +87,14 @@ window.SpeechModel=(()=>{
   return active(step,state).map(sentence=>{
    const tokens=sentence.tokens.filter(t=>!t.slotId||slotActive(slotFor(p,t.slotId),state)).filter(t=>includeEmptySlots||!t.slotId||!slotFor(p,t.slotId)?.optional||state.slotValues[t.slotId]).map((t,index)=>{
     const slot=t.slotId?slotFor(p,t.slotId):null,value=slot?state.slotValues[t.slotId]:null;
-    const linked=t.wordByChoice?.values?.[state.slotValues[t.wordByChoice.slotId]?.id],raw=value?.insertText??linked??t.word??'',word=index===0?raw.replace(/^./,c=>c.toUpperCase()):raw;
+    const linked=t.wordByChoice?.values?.[state.slotValues[t.wordByChoice.slotId]?.id],raw=value?.insertText??linked??t.word??'',word=t.spellLetters?Array.from(raw.toUpperCase().replace(/\s+/g,'')).join('-'):index===0?raw.replace(/^./,c=>c.toUpperCase()):raw;
     const placeholder=!!(slot?.optional&&!value);
-    return {word,role:t.role||'neutral',speech:value?.speechText||t.speech||word,cardId:value?.cardRef||t.cardRef||'',imageUrl:value?.imageUrl||t.imageUrl||'',symbol:placeholder?'＋':t.symbol||'',selectionKey:t.slotId&&t.editable!==false?t.slotId:'',...(placeholder?{placeholder:true,placeholderLabel:slot.placeholderLabel||'何を？'}:{}),...(t.imageTone==='sepia'?{imageTone:'sepia'}:{})};
+    return {word,role:t.role||'neutral',speech:t.spellLetters?word.split('-').join(' '):value?.speechText||t.speech||word,cardId:value?.cardRef||t.cardRef||'',imageUrl:value?.imageUrl||t.imageUrl||'',symbol:placeholder?'＋':t.symbol||'',selectionKey:t.slotId&&t.editable!==false?t.slotId:'',...(placeholder?{placeholder:true,placeholderLabel:slot.placeholderLabel||'何を？'}:{}),...(t.imageTone==='sepia'?{imageTone:'sepia'}:{})};
    });
    const filled=tokens.filter(t=>!t.placeholder),content=filled.map(t=>t.word).join(' ');
    const incomplete=sentence.omitIfIncomplete&&sentence.tokens.some(t=>t.slotId&&!state.slotValues[t.slotId]);
    let punctuation=sentence.punctuation||'';
+   if(punctuation==='.'&&content.endsWith('.'))punctuation='';
    if(sentence.finishFreeSentence&&content&&!/[.!?…。！？]["'”’)\]]*$/.test(content))punctuation='.';
    return {id:sentence.id,stepId,tokens,text:incomplete?'':content+punctuation,parts:filled.map(t=>t.speech),punctuation};
   }).filter(sentence=>includeEmptySlots||sentence.text);
@@ -102,10 +110,44 @@ window.SpeechModel=(()=>{
   if(own(patch,'zoomPercent')&&(patch.zoomPercent===null||Number.isFinite(patch.zoomPercent)))ui.zoomPercent=patch.zoomPercent===null?null:Math.max(10,Math.min(400,patch.zoomPercent));
   if(patch.filters&&typeof patch.filters==='object')for(const slot of p.slots){const value=patch.filters[slot.id];if(typeof value==='string'&&value.length<100)ui.filters[slot.id]=value;}
  }
+ // Update linked examples when they still match the previous suggestion. Keep the child's own wording.
+ function applySuggestions(p,state,slot,previous){
+  if(!slot?.suggestions)return;
+  const old=slot.suggestions[previous?.id]||{};
+  const next=slot.suggestions[state.slotValues[slot.id]?.id]||{};
+  for(const [id,choiceId] of Object.entries(next)){
+   const current=state.slotValues[id];
+   if(current?.kind!=='choice'||(old[id]&&current.id!==old[id]))continue;
+   const value=canonical(p,state,slotFor(p,id),{kind:'choice',id:choiceId});
+   if(value)state.slotValues[id]=value;
+  }
+ }
  function reduce(p,before,action){
-  const state=clone(before),slot=slotFor(p,action.slotId),step=stepFor(p,action.stepId);
+  const state=clone(before);p=forState(p,before);
+  const slot=slotFor(p,action.slotId),step=stepFor(p,action.stepId);
   const reject=error=>({ok:false,state:before,error});
   switch(action.type){
+   case 'add-free-row': {
+    if(!p.expandFreeRows)return reject('この単元では自由英作を追加できません。');
+    const numbers=state.extraFreeRows;
+    const n=(numbers[numbers.length-1]||1)+1;
+    numbers.push(n);p=forState(p,state);
+    const id='free-'+n,slotId=id+'-sentence';
+    state.optionalEnabled[id]=true;
+    state.slotValues[slotId]=null;state.myWords[slotId]=[];
+    setUi(p,state,{stepId:id,inputOpen:true});
+    break;
+   }
+   case 'remove-free-row': {
+    const n=state.extraFreeRows?.find(number=>step?.id==='free-'+number);
+    if(!n)return reject('削除する自由英作欄がありません。');
+    const id=step.id,slotId=id+'-sentence';
+    state.extraFreeRows=state.extraFreeRows.filter(number=>number!==n);
+    delete state.optionalEnabled[id];delete state.slotValues[slotId];delete state.drafts[slotId];
+    delete state.myWords[slotId];delete state.ui.filters[slotId];
+    p=forState(p,state);setUi(p,state,{stepId:'free'});
+    break;
+   }
    case 'select': {const value=canonical(p,state,slot,action.selection);if(!value||!editableSlots(p,state,state.ui.stepId).some(s=>s.id===slot.id))return reject('この候補は選べません。');state.slotValues[slot.id]=value;break;}
    case 'clear-slot':if(!slot?.optional||!editableSlots(p,state,state.ui.stepId).some(s=>s.id===slot.id))return reject('この欄は外せません。');state.slotValues[slot.id]=null;break;
    case 'variant': if(!step?.variants?.some(v=>v.id===action.variantId))return reject('文の種類がありません。');state.stepVariants[step.id]=action.variantId;if(state.ui.stepId===step.id)setUi(p,state,{stepId:step.id});break;
@@ -142,6 +184,8 @@ window.SpeechModel=(()=>{
    case 'ui':setUi(p,state,action.patch);break;
    default:return reject('操作がありません。');
   }
+  if(action.type==='select')applySuggestions(p,state,slot,before.slotValues[slot.id]);
+  if(slot?.inputType==='free-sentence'&&!before.slotValues[slot.id]&&state.slotValues[slot.id])state.optionalEnabled[slot.ownerStepId]=true;
   normalizeDependentSlots(p,state,before);ensureOrder(p,state);return {ok:true,state};
  }
  function normalizeDependentSlots(p,state,before){
@@ -151,9 +195,15 @@ window.SpeechModel=(()=>{
   const visible=editableSlots(p,state,state.ui.stepId);if(state.ui.slotId&&!visible.some(s=>s.id===state.ui.slotId)){state.ui.slotId=visible[0]?.id||'';state.ui.inputOpen=false;}
  }
  function reconcile(p,saved){
-  const state=initialState(p),warnings=[];
+  const warnings=[];
   if(!saved||typeof saved!=='object'||saved.schemaVersion!==1||saved.unitId!==p.unitId)throw new Error('保存形式またはUnitが一致しません。');
   saved=p.migrateSaved?.(saved)||saved;
+  if(p.expandFreeRows&&Array.isArray(saved.extraFreeRows)){
+   const rows=[...new Set(saved.extraFreeRows.filter(n=>Number.isSafeInteger(n)&&n>=2&&n<Number.MAX_SAFE_INTEGER))].sort((a,b)=>a-b);
+   if(rows.length!==saved.extraFreeRows.length)warnings.push('無効な自由英作欄を除外しました。');
+   p=p.expandFreeRows(rows);
+  }
+  const state=initialState(p);
   for(const group of Object.keys(state.myWords)){const seen=new Set();state.myWords[group]=(Array.isArray(saved.myWords?.[group])?saved.myWords[group]:[]).filter(w=>{if(!w||!validId(w.id)||seen.has(w.id)||!text(w.text)){warnings.push('無効な追加語を除外しました。');return false;}seen.add(w.id);return true;}).map(w=>({id:w.id,text:w.text.trim()}));}
   for(const slot of p.slots.filter(s=>!s.choiceIdsByParent).concat(p.slots.filter(s=>s.choiceIdsByParent))){if(!own(saved.slotValues,slot.id))continue;if(slot.optional&&saved.slotValues[slot.id]===null){state.slotValues[slot.id]=null;continue;}const value=canonical(p,state,slot,saved.slotValues[slot.id],true);if(value)state.slotValues[slot.id]=value;else warnings.push('無効な選択を初期値に戻しました。');}
   for(const step of p.steps){if(step.variants?.some(v=>v.id===saved.stepVariants?.[step.id]))state.stepVariants[step.id]=saved.stepVariants[step.id];if(!step.required&&typeof saved.optionalEnabled?.[step.id]==='boolean')state.optionalEnabled[step.id]=saved.optionalEnabled[step.id];}
@@ -161,5 +211,8 @@ window.SpeechModel=(()=>{
   for(const slot of p.slots)for(const field of ['text','search']){const value=saved.drafts?.[slot.id]?.[field];if(typeof value==='string'&&value.length<=10000){state.drafts[slot.id]||={};state.drafts[slot.id][field]=value;}}
   setUi(p,state,saved.ui);normalizeDependentSlots(p,state);return {state,warnings};
  }
- return {validatePreset,initialState,reduce,stepSentences,summary,summaryText,editableSlots,reconcile,choicesFor};
+ // Public readers also accept the base preset with a restored or newly extended state.
+ const reader=read=>(p,state,...args)=>read(forState(p,state),state,...args);
+ return {validatePreset,initialState,reduce,forState,reconcile,stepSentences:reader(stepSentences),
+  summary:reader(summary),summaryText:reader(summaryText),editableSlots:reader(editableSlots),choicesFor:reader(choicesFor)};
 })();

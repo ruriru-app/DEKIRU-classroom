@@ -419,19 +419,252 @@ window.SpeechPresets=(()=>{
    activity('another-activity','もう一つしたこと',false,'ate'),
    step('another-impression','もう一つの感想',false,[w('It','subject'),w('was','verb'),s('impression2','adjective')]),
    step('weather','天気',false,[w('The','subject'),w('weather','subject'),w('was','verb'),s('weather','adjective')]),
-   {id:'free',label:'自由に文を書く',required:false,sentences:[
+   {id:'free',label:'自由英作',required:false,sentences:[
     {...sentence('free',[s('free-sentence','neutral')]),punctuation:'',finishFreeSentence:true}
    ]}
   ];
   return {schemaVersion:1,unitId:'nh6:7',book:'nh6',unit:7,title:'My Best Memory',steps,slots,choiceSets,contractions:{},
    migrateSaved:saved=>migrateGrade6unit7(saved,choiceSets)};
  }
+ // Short units share the same editable word-card, MY WORDS and summary controls.
+ function unitLesson(book, unit, title, compose) {
+  return {book, unit, title, factory(catalog) {
+   const steps=[], slots=[], choiceSets={};
+   const roles={
+    subject:'I you he she it we they this my your', verb:"am is are do can can't like want play speak go eat see visit join be work went enjoyed ate was spell have would",
+    place:'in from at to', adjective:'good', time:'when', object:'what'
+   };
+   const pictures={i:'person_001',you:'person_002',she:'person_003',he:'person_004',we:'person_005',
+    like:'action5_002',want:'action5_004',play:'action5_005',speak:'action6_001',go:'action5_016',eat:'action5_021',
+    see:'action5_018',visit:'action6_012',went:'past_action_002',ate:'past_action_001',join:'action6_019',work:'action6_020'};
+   function cards(prefix,numbers,format=word=>word) {
+    return numbers.map(n=>{
+     const id=prefix+'_'+String(n).padStart(3,'0'), card=catalog.card(id);
+     const phrase=format(card.insertText);
+     return {...card,label:phrase,insertText:phrase,speechText:phrase};
+    });
+   }
+   const phrasePictures={
+    'She':'person_003','He':'person_004','my friend':'person_013','my cousin':'family_012',
+    'my mother':'family_005','my father':'family_004','my brother':'family_009','my sister':'family_011',
+    'my teacher':'job_018','my family':'family_000','my grandmother':'family_002',
+    'this photo':'item_033','my guitar':'instrument_005','this book':'item_026','my soccer ball':'item_024',
+    'play tennis well':'sport_007','play the piano':'instrument_004','draw well':'action6_029','run fast':'action5_007',
+    'swim well':'action5_011','dance well':'action5_008','sing well':'action5_013','playing tennis':'sport_007',
+    'playing soccer':'sport_006','singing':'action5_013','drawing':'action6_029','cooking':'action5_014',
+    'English':'subject_001','science':'subject_006','pizza':'food_009','hamburgers':'food_010','koalas':'animal_013'
+   };
+   const choiceId=phrase=>phrase.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+   function field(id, role, options, hint, allowMyWords=true) {
+    const values=options.map(option=>{
+     if(typeof option!=='string')return option;
+     const value=c(choiceId(option),option);
+     return phrasePictures[option]?catalog.card(phrasePictures[option],{...value,speechText:option})||value:value;
+    });
+    choiceSets[id]=values;
+    slots.push({id, role, inputType:'picture-card', choiceSetId:id, defaultValue:selection(values[0]),
+     allowMyWords, myWordsGroupId:id, hint});
+   }
+   function suggestions(fieldId, entries) {
+    const target=slots.find(s=>s.id===fieldId);
+    target.suggestions=Object.fromEntries(entries.map(([choice,related])=>[
+     choiceId(choice),Object.fromEntries(Object.entries(related).map(([key,value])=>[key,choiceId(value)]))
+    ]));
+   }
+   function sentence(stepId,id,pattern) {
+    const punctuation=pattern.slice(-1);
+    const tokens=pattern.slice(0,-1).split(' ').map(word=>{
+     if(word.startsWith('@')){
+      const [id,format]=word.slice(1).split(':');
+      const slot=slots.find(s=>s.id===id);
+      if(!slot)throw Error('Unknown lesson field '+id);
+      if(!slot.ownerStepId)slot.ownerStepId=stepId;
+      return {slotId:id,role:slot.role,...(format==='spell'?{spellLetters:true}:{})};
+     }
+     const lower=word.toLowerCase();
+     const role=Object.keys(roles).find(key=>roles[key].split(' ').includes(lower))||'neutral';
+     return {word,role,cardRef:pictures[lower]||''};
+    });
+    return {id:stepId+'.'+id,tokens,punctuation};
+   }
+   function step(id,label,patterns,required=true) {
+    steps.push({id,label,required,sentences:patterns.map((line,i)=>sentence(id,String(i+1),line))});
+   }
+   function exchange(id,label,question,answers) {
+    steps.push({id,label,required:true,sentences:[],defaultVariantId:answers[0].id,
+     variants:answers.map(answer=>({id:answer.id,label:answer.label,sentences:[question,...answer.lines]
+      .map((line,i)=>sentence(id,String(i+1),line))}))});
+   }
+   compose({field,cards,step,exchange,suggestions});
+   return {schemaVersion:1,unitId:book+':'+unit,book,unit,title,steps,slots,choiceSets,contractions:{}};
+  }};
+ }
+ const names=['Hana','Ren','Sora','Alex'];
+ const pronouns=['She','He'];
+ const aNoun=word=>(/^[aeiou]/i.test(word)?'an ':'a ')+word;
+ const feelings=['fun','exciting','great','wonderful'];
+ const newUnits=[
+  unitLesson('nh5',1,'Hello, friends!',({field,cards,step})=>{
+   field('name','subject',names,'自分の名前をローマ字で入力しよう。');
+   field('subject','object',cards('subject',[7,1,5,6,8,2,4,9,10]),'好きな教科を英語で入力しよう。');
+   field('sport','object',cards('sport',[4,6,2,9,7]),'好きなスポーツを入力しよう。');
+   step('spelling','名前のつづりをたずねる',['How do you spell your name?','@name:spell.']);
+   step('subject','好きな教科をたずねる',['What subject do you like?','I like @subject.']);
+   step('sport','好きなスポーツもたずねる',['What sport do you like?','I like @sport.'],false);
+  }),
+  unitLesson('nh5',2,'Happy birthday!',({field,cards,step})=>{
+   field('month','time',cards('month',Array.from({length:12},(_,i)=>i+1)),'誕生日の月を選ぼう。',false);
+   field('day','time',cards('date',Array.from({length:31},(_,i)=>i+1)),'誕生日の日を選ぼう。',false);
+   field('gift','object',cards('item',[26,24,37,20,4,6],aNoun),'欲しい物を入力しよう。例：a new bag');
+   step('birthday','誕生日をたずねる',['When is your birthday?','My birthday is @month @day.']);
+   step('present','欲しい物をたずねる',['What do you want for your birthday?','I want @gift.']);
+  }),
+  unitLesson('nh5',3,'Can you play dodgeball?',({field,cards,step,exchange})=>{
+   field('skill','verb',[...cards('sport',[4,9,7,6],w=>'play '+w),...cards('instrument',[1,4],w=>'play the '+w)],'動作を入力しよう。例：play the guitar');
+   field('otherSkill','verb',['swim well','sing well','dance well','run fast'],'ほかにできることを入力しよう。');
+   exchange('can','できるかたずねて答える','Can you @skill?',[
+    {id:'yes',label:'できる',lines:['Yes, I can.','I can @skill.']},
+    {id:'no',label:'できない',lines:["No, I can't.","I can't @skill."]}]);
+   step('ability','ほかにできること',['I can @otherSkill.'],false);
+  }),
+  unitLesson('nh5',4,'Who is this?',({field,cards,step})=>{
+   field('name','subject',names,'紹介したい人の名前をローマ字で入力しよう。');
+   field('pronoun','subject',pronouns,'紹介する人に合わせて選ぼう。',false);
+   field('relation','object',['my friend','my cousin','my classmate','my sister','my brother'],'自分との関係を入力しよう。例：my teammate');
+   field('skill','verb',['play tennis well','draw well','run fast','play the piano'],'その人ができることを入力しよう。');
+   field('trait','adjective',cards('personality',[3,5,8,7,4]),'その人の人柄を入力しよう。');
+   step('person','紹介したい人',['This is @name.','@pronoun is @relation.']);
+   step('ability','得意なこと',['@pronoun can @skill.']);
+   step('character','その人の人柄',['@pronoun is @trait.']);
+  }),
+  unitLesson('nh5',6,'At a restaurant.',({field,cards,step})=>{
+   field('meal','object',[...cards('food',[10,7,24],aNoun),...cards('food',[17,3,25])],'注文したい料理を入力しよう。例：a sandwich');
+   field('drink','object',cards('drink',[3,4,2,5]),'飲み物を入力しよう。例：orange juice');
+   field('price','object',['850','700','980','1,000','1,200'],'合計金額を数字で入力しよう。');
+   step('order','料理と飲み物を注文する',['What would you like?', "I'd like @meal and @drink."]);
+   step('bill','値段をたずねる',['How much is it?', "It's @price yen."]);
+  }),
+  unitLesson('nh5',8,'Who is your hero?',({field,cards,step,suggestions})=>{
+   field('hero','subject',['my sister','my brother','my mother','my father','my teacher','my friend'],'あこがれの人を入力しよう。例：my cousin');
+   field('pronoun','subject',pronouns,'紹介する人に合わせて選ぼう。',false);
+   field('strength','object',['drawing','cooking','playing tennis','singing','helping people'],'得意なことを -ing の形で入力しよう。');
+   field('trait','adjective',cards('personality',[5,2,3,7,9]),'人柄を表す言葉を入力しよう。');
+   field('job','object',cards('job',[18,19,7,1,3],aNoun),'仕事を入力しよう。例：a doctor');
+   suggestions('hero',[['my sister',{pronoun:'She'}],['my brother',{pronoun:'He'}],
+    ['my mother',{pronoun:'She'}],['my father',{pronoun:'He'}]]);
+   step('hero','あこがれの人',['My hero is @hero.']);
+   step('talent','得意なこと',['@pronoun is good at @strength.']);
+   step('character','あこがれる理由',['@pronoun is very @trait.']);
+   step('job','仕事の紹介',['@pronoun is @job.'],false);
+  }),
+  unitLesson('nh6',1,'This is me!',({field,cards,step})=>{
+   field('name','subject',names,'自分の名前をローマ字で入力しよう。');
+   field('origin','place',['Japan','Australia','Brazil','Kenya','Canada'],'自分の出身地を入力しよう。町の名前も使えます。');
+   field('language','object',['Japanese','English','Portuguese','Japanese and English'],'話せる言葉を入力しよう。');
+   field('interest','object',cards('activity',[2,1,3,4]),'好きなことを入力しよう。例：reading books');
+   field('treasure','object',['this photo','my guitar','this book','my soccer ball'],'自分の宝物を入力しよう。');
+   field('giver','object',['my friend','my family','my grandmother','my teacher'],'宝物をくれた人を入力しよう。');
+   step('intro','自分の名前',["Hello, I'm @name."]);
+   step('origin','出身地',["I'm from @origin."]);
+   step('languages','話せる言葉',['I can speak @language.']);
+   step('likes','好きなこと',['I like @interest.']);
+   step('treasure','自分の宝物',['My treasure is @treasure.']);
+   step('giver','宝物をくれた人',["It's from @giver."],false);
+  }),
+  unitLesson('nh6',2,'My Daily Schedule',({field,cards,step})=>{
+   for(const [id,label,actions,hours,frequency] of [
+    ['morning','朝の生活',[2,6,7,8],['six thirty','six','seven','seven thirty'],[1,2,3]],
+    ['afternoon','午後の生活',[13,24,12,16],['three thirty','three','four','four thirty'],[2,1,3]],
+    ['evening','夜の生活',[22,20,21,17],['nine','eight thirty','nine thirty','ten'],[2,3,1]]
+   ]){
+    field(id+'Frequency','time',cards('frequency',frequency),'どのくらいの頻度か選ぼう。',false);
+    field(id+'Action','verb',cards('daily',actions),'いつもすることを入力しよう。');
+    field(id+'Time','time',hours,'時刻を英語で入力しよう。例：seven fifteen');
+    step(id,label,['I @'+id+'Frequency @'+id+'Action at @'+id+'Time '+(id==='morning'?'a.m.':'p.m.')]);
+   }
+  }),
+  unitLesson('nh6',3,'My Weekend',({field,cards,step})=>{
+   field('place','place',cards('town',[2,4,19,18,3],w=>'the '+w),'行った場所を入力しよう。例：the zoo');
+   field('activity','object',['playing soccer','watching a game','taking photos','walking with my family'],'楽しんだことを -ing の形で入力しよう。');
+   field('food','object',cards('food',[13,25,22,3,9]),'食べたものを入力しよう。');
+   field('feeling','adjective',feelings,'感想を表す言葉を入力しよう。');
+   step('place','行った場所',['I went to @place.']);
+   step('activity','楽しんだこと',['I enjoyed @activity.']);
+   step('meal','食べたもの',['I ate @food.']);
+   step('feeling','週末の感想',['It was @feeling.']);
+  }),
+  unitLesson('nh6',4,'Let’s see the world.',({field,step,suggestions})=>{
+   const trips=[
+    ['Italy','pizza','the Colosseum','Rome'],
+    ['Australia','meat pies','koalas','Sydney'],
+    ['Canada','poutine','Niagara Falls','Toronto'],
+    ['France','crêpes','the Eiffel Tower','Paris'],
+    ['the U.S.','hamburgers','the Golden Gate Bridge','San Francisco']
+   ];
+   field('country','place',trips.map(trip=>trip[0]),'紹介したい国を入力しよう。');
+   field('food','object',trips.map(trip=>trip[1]),'その国で食べられるものを入力しよう。');
+   field('sight','object',trips.map(trip=>trip[2]),'その国で見られるものを入力しよう。');
+   field('place','place',trips.map(trip=>trip[3]),'その国で訪ねられる場所を入力しよう。');
+   suggestions('country',trips.map(([country,food,sight,place])=>[country,{food,sight,place}]));
+   step('country','行きたい国',['I want to go to @country.']);
+   step('food','食べられるもの',['You can eat @food there.']);
+   step('sight','見られるもの',['You can see @sight.']);
+   step('visit','訪ねられる場所',['You can visit @place.']);
+  }),
+  unitLesson('nh6',8,'My Future, My Dream',({field,cards,step})=>{
+   field('club','object',cards('club',[21,11,22,12,3,8],w=>'the '+w),'入りたい部活動を入力しよう。例：the tennis team');
+   field('interest','object',['English','art','science','cooking','sports'],'自分が好きなことを入力しよう。');
+   field('job','object',cards('job',[18,7,38,21,1,28,20],aNoun),'将来なりたい職業を入力しよう。例：an artist');
+   field('place','place',['Japan','Australia','Canada','my hometown'],'将来働きたい場所を入力しよう。');
+   step('club','入りたい部活動',['I want to join @club.']);
+   step('interest','好きなこと',['I like @interest.']);
+   step('dream','将来の夢',['I want to be @job.']);
+   step('work','働きたい場所',['I want to work in @place.']);
+  })
+ ];
+
+ function freeEntry(number, label) {
+  // Number 1 retains the original Unit 7 storage keys.
+  const stepId=number===1?'free':'free-'+number;
+  const slotId=number===1?'free-sentence':stepId+'-sentence';
+  const slot={id:slotId,ownerStepId:stepId,inputType:'free-sentence',choiceSetId:'free',defaultValue:null,
+   optional:true,allowMyWords:true,myWordsGroupId:slotId,placeholderLabel:'英語の文を入れる',
+   hint:'発表に加えたいことを、自分の英語で1文書こう。'};
+  const step={id:stepId,label,required:false,sentences:[{id:stepId+'.main',punctuation:'',finishFreeSentence:true,
+   tokens:[{slotId,role:'neutral',editable:true}]}]};
+  return {step,slot};
+ }
+
+ function withFreeWriting(preset) {
+  if(!preset.steps.some(step=>step.id==='free')){
+   const {step,slot}=freeEntry(1,'自由英作');
+   preset.steps.push(step);
+   preset.slots.push(slot);
+   preset.choiceSets.free=[];
+  }
+  preset.expandFreeRows=numbers=>{
+   if(!numbers.length)return preset;
+   const extra=numbers.map((n,i)=>freeEntry(n,'自由英作 '+(i+2)));
+   return {...preset,freeRows:numbers,steps:preset.steps.concat(extra.map(e=>e.step)),
+    slots:preset.slots.concat(extra.map(e=>e.slot))};
+  };
+  return preset;
+ }
+
  const registry=[
+  ...newUnits,
   {book:'nh5',unit:5,title:"Let's go to the zoo.",factory:grade5unit5},
   {book:'nh5',unit:7,title:'Welcome to Japan!',factory:grade5unit7},
   {book:'nh6',unit:5,title:'Where is it from?',factory:unit5},
   {book:'nh6',unit:6,title:'Save the animals.',factory:unit6},
   {book:'nh6',unit:7,title:'My Best Memory',factory:grade6unit7}
  ];
- return {get(book,unit,catalog){return registry.find(r=>r.book===book&&String(r.unit)===String(unit))?.factory(catalog)||null;},list(){return registry.map(({book,unit,title})=>({book,unit,title}));}};
+ registry.sort((a,b)=>a.book.localeCompare(b.book)||a.unit-b.unit);
+ return {
+  get(book,unit,catalog){
+   const preset=registry.find(r=>r.book===book&&r.unit===Number(unit))?.factory(catalog);
+   return preset&&book==='nh6'?withFreeWriting(preset):preset||null;
+  },
+  list(){return registry.map(({book,unit,title})=>({book,unit,title}));}
+ };
 })();
