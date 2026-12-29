@@ -220,6 +220,14 @@
         sampleImage: 'assets/ruriru-town-level3-preview.webp',
         summary: 'A〜Nから出発地点を選び、地図か一覧で目的地を決めます。「音声入力」を押して「Go straight.」などの指示を一文ずつ話しましょう。聞き取った英文を確認して「動かす」を押します。目的地が見えたら「You can see it on your right.」のように、どちら側にあるか伝えてゴールしましょう。'
       }]
+    }, {
+      title: 'RuRiRu RESTAURANT（1,000円チャレンジ）',
+      unitLabel: 'Unit6',
+      summary: 'メイン、ドリンク、サイド＆デザートの3つから5品ずつ選び、値段を決めて開店します。店員役は「What would you like?」、お客さん役は「I’d like a hamburger, please.」のように英語で注文をやり取りしましょう。注文が決まったら「FINISH ORDERING」を押し、注文した品を一つずつ会計欄に移します。「TOTAL」を押して、合計が1,000円ぴったりになったか確かめましょう。',
+      sampleImage: 'assets/ruriru-restaurant-preview.webp',
+      teacherUrl: '../games/ruriru-restaurant.html',
+      teacherScreen: 'ゲーム',
+      studentUrl: '../games/ruriru-restaurant.html'
     }],
     Grade6: [],
     others: [{

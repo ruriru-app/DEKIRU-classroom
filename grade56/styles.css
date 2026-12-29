@@ -271,7 +271,10 @@ body:has(.unit-grid, .activity-folders) {
   margin: 0;
   list-style: none;
 }
-#folder-others .activity-list > li { grid-column: 1; }
+#folder-Grade5 .activity-list > li, #folder-others .activity-list > li { grid-column: 1; }
+@media (max-width: 850px) {
+  #folder-Grade5 .activity-choice { padding-inline: 8px; font-size: 14px; }
+}
 .activity-choice {
   width: 100%;
   height: 100%;
