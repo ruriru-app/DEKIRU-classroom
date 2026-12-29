@@ -335,6 +335,30 @@ body:has(.unit-grid, .activity-folders) {
   .activity-level-heading h2 { font-size: 16px; }
   .activity-levels button { padding-inline: 3px; font-size: 12px; }
 }
+.activity-units {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin-inline-start: auto;
+}
+.activity-units button { padding-inline: 6px; white-space: nowrap; }
+.activity-units button:disabled {
+  border-color: #d3d7d9;
+  background: #f0f1f2;
+  color: #626970;
+  cursor: default;
+}
+@container (min-width: 480px) and (max-width: 620px) {
+  .activity-level-heading:has(.activity-units) h2 { font-size: 18px; }
+  .activity-units { gap: 3px; }
+  .activity-units button { padding-inline: 4px; font-size: 13px; }
+}
+@container (max-width: 479px) {
+  .activity-units { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 260px) {
+  .activity-units button { padding-inline: 4px; }
+}
+.speech-unit-title { margin: 0 0 10px; color: #34414a; font-size: 1rem; }
 .activity-level-content { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .activity-tabs button:focus-visible, .activity-panel:focus-visible, .activity-choice:focus-visible,
 .activity-levels button:focus-visible,

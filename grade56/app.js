@@ -204,11 +204,22 @@
       teacherScreen: 'ゲーム', teacherUrl: url, studentUrl };
   }
 
-  function speechActivity(grade, unit, topic, instructions) {
-    return folderActivity('BUILD MY SPEECH（' + topic + '）',
-      'build-my-speech.html?book=nh' + grade + '&unit=' + unit,
-      'speech-' + grade + '-' + unit, instructions + ' カードを選んで文を作り、できた文を順に読んで発表の練習をしましょう。',
-      'Unit' + unit);
+  function speechActivity(grade, instructions) {
+    const book = 'nh' + grade;
+    const presets = window.SpeechPresets?.list() || [];
+    const variants = books[book].units.map((unit, index) => {
+      const number = index + 1;
+      const label = 'Unit' + number;
+      if (!presets.some(preset => preset.book === book && preset.unit === number)) return { label };
+      return {
+        label,
+        unitTitle: unit.title,
+        url: 'build-my-speech.html?book=' + book + '&unit=' + number,
+        sampleImage: instructions[number] ? 'assets/speech-' + grade + '-' + number + '-preview.webp' : '',
+        summary: (instructions[number] || unit.focus + '。') + ' カードを選んで文を作り、できた文を順に読んで発表の練習をしましょう。'
+      };
+    });
+    return { title: 'BUILD MY SPEECH', teacherScreen: 'ゲーム', variantType: 'unit', variants };
   }
 
   const activityCatalog = {
@@ -216,7 +227,7 @@
       title: 'RuRiRu Town',
       unitLabel: 'Unit5',
       teacherScreen: 'ゲーム',
-      levels: [{
+      variants: [{
         label: 'Level 1',
         url: '../games/ruriru-town.html',
         sampleImage: 'assets/ruriru-town-preview.webp',
@@ -265,18 +276,22 @@
       teacherScreen: 'ゲーム',
       studentUrl: '../Activities/NUMBER_CATCH_v0.1.0.html'
     },
-      speechActivity(5, 5, '道案内', '目的地を決めて、曲がる方向や進む距離を英語で伝えます。'),
-      speechActivity(5, 7, '日本で行きたい場所', '日本で行きたい場所を選び、そこでしてみたいことや楽しみたいことを伝えます。')
+      speechActivity(5, {
+        5: '目的地を決めて、曲がる方向や進む距離を英語で伝えます。',
+        7: '日本で行きたい場所を選び、そこでしてみたいことや楽しみたいことを伝えます。'
+      })
     ],
     Grade6: [
       folderActivity('Map of the World', '../games/world-map.html?book=nh6&unit=5', 'world-map',
         '地図上の国をタップするか、国名を検索して選びましょう。スピーカーボタンで英語の国名を聞けます。日本への輸入品が収録されている国では、品物と英語名も調べられます。「Where is it from?」とたずね合ってみましょう。',
         'Unit5', '../games/world-map.html?student=1'),
-      speechActivity(6, 5, '持ち物と原産国', '自分の持ち物を選び、どこの国から来たのかを紹介します。'),
       folderActivity('Endangered Animals', 'https://ruriru-app.github.io/DEKIRU-Endangered-Animals/', 'endangered-animals',
         '気になる動物の写真を選び、「もっと知る」を押します。すんでいる場所や数が減っている理由を読みましょう。動物を守るためにできることを一つ選び、「We can …」を使って友だちに伝えてみましょう。', 'Unit6'),
-      speechActivity(6, 6, '生き物を守ろう', '紹介したい動物を選び、すみかや、その動物のためにできることを伝えます。'),
-      speechActivity(6, 7, '学校の思い出', '心に残った学校行事を選び、したことや感想を過去形で伝えます。')
+      speechActivity(6, {
+        5: '自分の持ち物を選び、どこの国から来たのかを紹介します。',
+        6: '紹介したい動物を選び、すみかや、その動物のためにできることを伝えます。',
+        7: '心に残った学校行事を選び、したことや感想を過去形で伝えます。'
+      })
     ],
     others: [{
       title: 'Alphabet Bingo',
@@ -307,20 +322,22 @@
 
   function activityOverview(activity) {
     const title = activity ? escape(activity.title) : '教材プレビュー';
-    if (!activity?.levels) return `<h2>${title}</h2>${activityContent(activity)}`;
+    if (!activity?.variants) return `<h2>${title}</h2>${activityContent(activity)}`;
+    const selected = activity.variants.find(variant => variant.url);
+    const units = activity.variantType === 'unit';
     return `<div class="activity-level-heading">
       <h2>${title}</h2>
-      <div class="activity-levels" role="group" aria-label="${title}のレベル">
-        ${activity.levels.map((level, index) => `<button type="button" data-level="${index}"
-          aria-pressed="${index === 0}">${escape(level.label)}</button>`).join('')}
+      <div class="activity-levels${units ? ' activity-units' : ''}" role="group" aria-label="${title}の${units ? '単元' : 'レベル'}">
+        ${activity.variants.map((variant, index) => `<button type="button" data-variant="${index}"
+          aria-pressed="${variant === selected}" ${variant.url ? '' : 'disabled title="準備中"'}>${escape(variant.label)}</button>`).join('')}
       </div>
     </div>
-    <div class="activity-level-content">${activityContent(activity, activity.levels[0])}</div>`;
+    <div class="activity-level-content">${selected ? activityContent(activity, selected) : '<p class="activity-hint">教材は準備中です。</p>'}</div>`;
   }
 
-  function activityContent(activity, level) {
-    const item = level ? { ...activity, ...level, title: activity.title + ' ' + level.label,
-      teacherUrl: level.url, studentUrl: level.url } : activity;
+  function activityContent(activity, variant) {
+    const item = variant ? { ...activity, ...variant, title: activity.title + ' ' + variant.label,
+      teacherUrl: variant.url, studentUrl: variant.url } : activity;
     const preview = item?.sampleImage
       ? `<img loading="lazy" src="${escape(item.sampleImage)}" alt="${escape(item.title)}の児童用画面">`
       : `<span>${item ? 'サンプル画面は準備中です。' : 'サンプル画面'}</span>`;
@@ -350,7 +367,8 @@
         <button type="submit">PDF作成</button>
       </div>
     </form>` : '';
-    return `<figure class="activity-preview">${preview}</figure>
+    return `${item?.unitTitle ? `<h3 class="speech-unit-title" lang="en">${escape(item.unitTitle)}</h3>` : ''}
+      <figure class="activity-preview">${preview}</figure>
       <div class="activity-summary" aria-live="polite">
         ${item ? `<p>${escape(item.summary)}</p>` : '<p class="activity-hint">教材を選ぶと、ここに説明が表示されます。</p>'}
       </div>
@@ -409,14 +427,14 @@
         });
       }
       overview.addEventListener('click', event => {
-        const button = event.target.closest('button[data-level]');
-        if (!button || button.getAttribute('aria-pressed') === 'true') return;
+        const button = event.target.closest('button[data-variant]');
+        if (!button || button.disabled || button.getAttribute('aria-pressed') === 'true') return;
         const choice = panel.querySelector('.activity-choice[aria-pressed="true"]');
         const activity = activityCatalog[panel.dataset.folder][choice.dataset.item];
-        for (const other of overview.querySelectorAll('button[data-level]')) {
+        for (const other of overview.querySelectorAll('button[data-variant]')) {
           other.setAttribute('aria-pressed', String(other === button));
         }
-        overview.querySelector('.activity-level-content').innerHTML = activityContent(activity, activity.levels[button.dataset.level]);
+        overview.querySelector('.activity-level-content').innerHTML = activityContent(activity, activity.variants[button.dataset.variant]);
       });
     }
     const tabs = Array.from(app.querySelectorAll('.activity-tabs [role="tab"]'));
