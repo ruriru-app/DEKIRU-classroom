@@ -199,6 +199,51 @@
     const eyebrow = subtitle ? `<p class="eyebrow">${subtitle}</p>` : '';
     return `<section class="page-heading"><button class="back-button" data-route="${back}" aria-label="戻る"><img src="../grade34/assets/ui/originals/戻る.svg" alt=""></button><div>${eyebrow}<h1>${title}</h1></div></section>`;
   }
+  function renderActivityFolders() {
+    const folders = ['Grade5', 'Grade6', 'others'];
+    const previous = app.querySelector('.activity-tabs [aria-selected="true"]')?.dataset.folder;
+    const selected = previous || folders[0];
+    document.title = 'Activities & Games | DEKIRU Classroom';
+    app.innerHTML = `<div class="activity-folders">
+      <div class="activity-folder-bar">
+        ${heading('Activities &amp; Games', '', '#/')}
+        <div class="activity-tabs" role="tablist" aria-label="教材フォルダ">
+          ${folders.map(name => `<button type="button" role="tab" lang="en" data-folder="${name}"
+            id="tab-${name}" aria-controls="folder-${name}" aria-selected="${name === selected}"
+            tabindex="${name === selected ? 0 : -1}">${name}</button>`).join('')}
+        </div>
+      </div>
+      ${folders.map(name => `<section class="activity-panel" role="tabpanel" data-folder="${name}"
+        id="folder-${name}" aria-labelledby="tab-${name}" tabindex="0" ${name === selected ? '' : 'hidden'}>
+        <div class="activity-folder-content"></div>
+      </section>`).join('')}
+    </div>`;
+
+    const tabs = Array.from(app.querySelectorAll('.activity-tabs [role="tab"]'));
+    function selectTab(selectedTab) {
+      for (const tab of tabs) {
+        const active = tab === selectedTab;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+      }
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', event => {
+        const next = {
+          ArrowRight: (index + 1) % tabs.length,
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1
+        }[event.key];
+        if (!Number.isInteger(next)) return;
+        event.preventDefault();
+        tabs[next].focus();
+        selectTab(tabs[next]);
+      });
+    });
+  }
   function render() {
     mapResizeObserver?.disconnect();
     pronunciation?.close();pronunciation=null;
@@ -244,9 +289,7 @@
       const tiles=page==='unit'?activityTiles(key,Number(number)):'';
       if(tiles)app.insertAdjacentHTML('beforeend','<section class="hero"><h2>Activities</h2><div class="feature-grid">'+tiles+'</div></section>');
     } else if (page === 'activities') {
-      document.title = 'Activities and Games | DEKIRU Classroom';
-      app.innerHTML = heading('Activities and Games', 'Grade 5 &amp; 6', '#/') +
-        '<section class="hero"><p>準備中です。</p></section>';
+      renderActivityFolders();
     } else {
       app.innerHTML = `<nav class="island-map" aria-label="5・6年生の教材を選ぶ">
         <img src="${mapArtwork}" width="1920" height="1080" alt="" draggable="false">
