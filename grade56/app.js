@@ -200,7 +200,14 @@
     return `<section class="page-heading"><button class="back-button" data-route="${back}" aria-label="戻る"><img src="../grade34/assets/ui/originals/戻る.svg" alt=""></button><div>${eyebrow}<h1>${title}</h1></div></section>`;
   }
   const activityCatalog = {
-    Grade5: [],
+    Grade5: [{
+      title: 'RuRiRu Town',
+      summary: 'Unit 5「Let’s go to the zoo.」の道案内ゲームです。「START」のA〜Nから出発地点を選びます。「GO STRAIGHT」で次の交差点まで進み、「TURN LEFT」「TURN RIGHT」で左や右を向きます。ペアで目的地を決めたら、一人が英語で道を案内し、もう一人が聞いたとおりにキャラクターを動かしてみましょう。',
+      sampleImage: 'assets/ruriru-town-preview.webp',
+      teacherUrl: '../games/ruriru-town.html',
+      teacherScreen: 'ゲーム',
+      studentUrl: '../games/ruriru-town.html'
+    }],
     Grade6: [],
     others: [{
       title: 'Alphabet Bingo',
