@@ -199,6 +199,18 @@
     const eyebrow = subtitle ? `<p class="eyebrow">${subtitle}</p>` : '';
     return `<section class="page-heading"><button class="back-button" data-route="${back}" aria-label="戻る"><img src="../grade34/assets/ui/originals/戻る.svg" alt=""></button><div>${eyebrow}<h1>${title}</h1></div></section>`;
   }
+  function folderActivity(title, url, preview, summary, unitLabel = '', studentUrl = url) {
+    return { title, unitLabel, summary, sampleImage: 'assets/' + preview + '-preview.webp',
+      teacherScreen: 'ゲーム', teacherUrl: url, studentUrl };
+  }
+
+  function speechActivity(grade, unit, topic, instructions) {
+    return folderActivity('BUILD MY SPEECH（' + topic + '）',
+      'build-my-speech.html?book=nh' + grade + '&unit=' + unit,
+      'speech-' + grade + '-' + unit, instructions + ' カードを選んで文を作り、できた文を順に読んで発表の練習をしましょう。',
+      'Unit' + unit);
+  }
+
   const activityCatalog = {
     Grade5: [{
       title: 'RuRiRu Town',
@@ -252,8 +264,20 @@
       teacherUrl: '../Activities/NUMBER_CATCH_v0.1.0.html',
       teacherScreen: 'ゲーム',
       studentUrl: '../Activities/NUMBER_CATCH_v0.1.0.html'
-    }],
-    Grade6: [],
+    },
+      speechActivity(5, 5, '道案内', '目的地を決めて、曲がる方向や進む距離を英語で伝えます。'),
+      speechActivity(5, 7, '日本で行きたい場所', '日本で行きたい場所を選び、そこでしてみたいことや楽しみたいことを伝えます。')
+    ],
+    Grade6: [
+      folderActivity('Map of the World', '../games/world-map.html?book=nh6&unit=5', 'world-map',
+        '地図上の国をタップするか、国名を検索して選びましょう。スピーカーボタンで英語の国名を聞けます。日本への輸入品が収録されている国では、品物と英語名も調べられます。「Where is it from?」とたずね合ってみましょう。',
+        'Unit5', '../games/world-map.html?student=1'),
+      speechActivity(6, 5, '持ち物と原産国', '自分の持ち物を選び、どこの国から来たのかを紹介します。'),
+      folderActivity('Endangered Animals', 'https://ruriru-app.github.io/DEKIRU-Endangered-Animals/', 'endangered-animals',
+        '気になる動物の写真を選び、「もっと知る」を押します。すんでいる場所や数が減っている理由を読みましょう。動物を守るためにできることを一つ選び、「We can …」を使って友だちに伝えてみましょう。', 'Unit6'),
+      speechActivity(6, 6, '生き物を守ろう', '紹介したい動物を選び、すみかや、その動物のためにできることを伝えます。'),
+      speechActivity(6, 7, '学校の思い出', '心に残った学校行事を選び、したことや感想を過去形で伝えます。')
+    ],
     others: [{
       title: 'Alphabet Bingo',
       summary: '大文字・小文字を選び、26文字のうち25文字を5×5のマスに並べます。「おまかせで並べる」も使えます。シートが完成したら、先生が抽選した文字をタップして○をつけ、たて・よこ・ななめのビンゴを目指します。',
@@ -273,7 +297,12 @@
       teacherUrl: '../games/index.html#/alphabetTouch',
       teacherScreen: 'ゲーム',
       studentUrl: window.GamesLinks?.alphabet()
-    }]
+    },
+      folderActivity('PRACTICE MY SPEECH', 'practice-my-speech.html', 'practice-speech',
+        '自分の英文を1文ずつ改行して貼り付け、「この英文で練習する」を押します。「文のお手本」を聞いてから「文を読む」で声に出しましょう。色が付いた単語はタップして個別に練習できます。'),
+      folderActivity('MEMORIZE MY SPEECH', 'memorize-my-speech.html', 'memorize-speech',
+        '覚えたい英文を1文ずつ改行して貼り付け、「この英文を取り込む」を押します。難しさを選び、「スタート」で原稿を見ずに話しましょう。つまずいたら英文を確認して、もう一度挑戦できます。')
+    ]
   };
 
   function activityOverview(activity) {
@@ -337,10 +366,10 @@
       </div>`;
   }
 
-  function renderActivityFolders() {
+  function renderActivityFolders(requestedFolder) {
     const folders = Object.keys(activityCatalog);
     const previous = app.querySelector('.activity-tabs [aria-selected="true"]')?.dataset.folder;
-    const selected = previous || folders[0];
+    const selected = folders.includes(requestedFolder) ? requestedFolder : previous || folders[0];
     document.title = 'Activities & Games | DEKIRU Classroom';
     app.innerHTML = `<div class="activity-folders">
       <div class="activity-folder-bar">
@@ -392,6 +421,7 @@
     }
     const tabs = Array.from(app.querySelectorAll('.activity-tabs [role="tab"]'));
     function selectTab(selectedTab) {
+      history.replaceState(null, '', '#/activities/' + selectedTab.dataset.folder);
       for (const tab of tabs) {
         const active = tab === selectedTab;
         tab.setAttribute('aria-selected', String(active));
@@ -460,7 +490,7 @@
       const tiles=page==='unit'?activityTiles(key,Number(number)):'';
       if(tiles)app.insertAdjacentHTML('beforeend','<section class="hero"><h2>Activities</h2><div class="feature-grid">'+tiles+'</div></section>');
     } else if (page === 'activities') {
-      renderActivityFolders();
+      renderActivityFolders(key);
     } else {
       app.innerHTML = `<nav class="island-map" aria-label="5・6年生の教材を選ぶ">
         <img src="${mapArtwork}" width="1920" height="1080" alt="" draggable="false">
