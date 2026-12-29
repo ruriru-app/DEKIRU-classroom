@@ -105,7 +105,7 @@ body:has(.unit-grid, .activity-folders) {
   display: flex;
   align-items: end;
   gap: clamp(24px, 3.8vw, 68px);
-  padding-inline: clamp(8px, 1.5vw, 20px);
+  padding-inline: clamp(18px, 1.5vw, 20px);
 }
 .activity-folder-bar .page-heading {
   width: auto;
@@ -114,9 +114,7 @@ body:has(.unit-grid, .activity-folders) {
   gap: 12px;
 }
 .activity-tabs {
-  /* Meet the folder's inner band by covering its 1px top border. */
   position: relative;
-  top: 1px;
   z-index: 1;
   display: flex;
   align-items: end;
@@ -153,6 +151,8 @@ body:has(.unit-grid, .activity-folders) {
   touch-action: manipulation;
 }
 .activity-tabs button[aria-selected="true"] {
+  /* Only the open tab overlaps the folder's top border. */
+  top: 1px;
   padding-block: 13px;
   box-shadow: inset 0 5px var(--folder-accent);
 }
@@ -306,6 +306,9 @@ body:has(.unit-grid, .activity-folders) {
 @media (max-width: 600px) {
   .activity-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .activity-overview-pane { border-inline-start: 0; border-block-start: 1px solid #e1e4e5; }
+}
+@media (max-width: 360px) {
+  .activity-tabs button { padding-inline: 10px; }
 }
 @media (max-width: 720px) {
   .unit-island { position: static; grid-area: auto; }
