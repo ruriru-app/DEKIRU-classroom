@@ -235,6 +235,7 @@ body:has(.unit-grid, .activity-folders) {
   margin: 0;
   list-style: none;
 }
+#folder-others .activity-list > li { grid-column: 1; }
 .activity-choice {
   width: 100%;
   height: 100%;
