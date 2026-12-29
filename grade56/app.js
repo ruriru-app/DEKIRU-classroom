@@ -209,6 +209,13 @@
       teacherUrl: '../grade34/alphabet-bingo.html?view=draw',
       teacherScreen: '抽選画面',
       studentUrl: '../grade34/alphabet-bingo-sheet.html'
+    }, {
+      title: 'Alphabet Touch',
+      summary: '文字の種類とレベルを選び、「START」を押します。画面に並んだ文字を、大文字なら A → B → C、小文字なら a → b → c の順にタップしましょう。「組み合わせ」では A → a → B → b と交互に進みます。最後の文字までタップすると、クリアタイムと自己ベストを確認できます。',
+      sampleImage: 'assets/alphabet-touch-preview.webp',
+      teacherUrl: '../games/index.html#/alphabetTouch',
+      teacherScreen: 'ゲーム',
+      studentUrl: window.GamesLinks?.alphabet()
     }]
   };
 
