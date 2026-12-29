@@ -165,7 +165,7 @@
     if(body)body.innerHTML='<div class="feature-grid make-sentences-grid">'+entries.map(entry=>'<div class="feature-tile speech-entry-tile" data-speech-kind="'+escape(entry.id)+'"><a class="speech-entry-open" data-speech-open href="'+escape(entry.path)+'" target="_blank" rel="noopener noreferrer"><strong>'+escape(entry.title)+'</strong><p>'+escape(entry.description)+'</p></a><div class="speech-entry-actions"><small>別ウインドウで開く ↗</small><button type="button" class="secondary-button" data-speech-copy="'+escape(entry.publicUrl)+'">URLをコピー</button></div><p class="speech-entry-status" role="status" hidden></p><input class="speech-entry-url" aria-label="配信用URL" readonly hidden></div>').join('')+'</div>';
   }
   async function copyActivityUrl(button){
-    const tile=button.closest('.speech-entry-tile,.town-entry-tile'),status=tile.querySelector('[role="status"]'),field=tile.querySelector('input[readonly]'),url=button.dataset.speechCopy||button.dataset.townCopy||button.dataset.activityCopy;
+    const tile=button.closest('.speech-entry-tile,.town-entry-tile,.activity-launch'),status=tile.querySelector('[role="status"]'),field=tile.querySelector('input[readonly]'),url=button.dataset.speechCopy||button.dataset.townCopy||button.dataset.activityCopy;
     button.disabled=true;field.hidden=true;status.hidden=false;status.textContent='コピーしています…';
     try{await navigator.clipboard.writeText(url);status.textContent='URLをコピーしました';}
     catch{field.value=url;field.hidden=false;field.focus();field.select();status.textContent='このURLを選択しました。手動でコピーしてください。';}
@@ -199,8 +199,34 @@
     const eyebrow = subtitle ? `<p class="eyebrow">${subtitle}</p>` : '';
     return `<section class="page-heading"><button class="back-button" data-route="${back}" aria-label="戻る"><img src="../grade34/assets/ui/originals/戻る.svg" alt=""></button><div>${eyebrow}<h1>${title}</h1></div></section>`;
   }
-  // Folder entries contain a title and a summary, in classroom display order.
+  // Each entry has a title and summary, with optional sampleImage, teacherUrl and studentUrl.
   const activityCatalog = { Grade5: [], Grade6: [], others: [] };
+
+  function activityOverview(item) {
+    const summary = item
+      ? `<h3>${escape(item.title)}</h3><p>${escape(item.summary)}</p>`
+      : '<p class="activity-hint">教材を選ぶと、ここに概要が表示されます。</p>';
+    const preview = item?.sampleImage
+      ? `<img src="${escape(item.sampleImage)}" alt="${escape(item.title)}のサンプル画面">`
+      : `<span>${item ? 'サンプル画面は準備中です。' : 'サンプル画面'}</span>`;
+    const teacherLabel = '教師用画面を開く <span aria-hidden="true">↗</span>';
+    const teacher = item?.teacherUrl
+      ? `<a data-activity-open href="${escape(item.teacherUrl)}" target="_blank" rel="noopener noreferrer"
+           aria-label="教師用画面を別ウインドウで開く">${teacherLabel}</a>`
+      : `<button type="button" disabled>${teacherLabel}</button>`;
+    const student = item?.studentUrl
+      ? `data-activity-copy="${escape(new URL(item.studentUrl, document.baseURI).href)}"` : 'disabled';
+    return `<div class="activity-summary" aria-live="polite">${summary}</div>
+      <figure class="activity-preview">${preview}</figure>
+      <div class="activity-launch">
+        <div class="activity-launch-buttons">
+          ${teacher}
+          <button type="button" ${student}>児童配布用URLをコピー</button>
+        </div>
+        <p role="status" hidden></p>
+        <input type="url" aria-label="児童配布用URL" readonly hidden>
+      </div>`;
+  }
 
   function renderActivityFolders() {
     const folders = Object.keys(activityCatalog);
@@ -228,9 +254,7 @@
         </div>
         <div class="activity-overview-pane">
           <h2>概要</h2>
-          <div id="overview-${name}" aria-live="polite" aria-atomic="true">
-            <p class="activity-hint">教材を選ぶと、ここに概要が表示されます。</p>
-          </div>
+          <div id="overview-${name}">${activityOverview()}</div>
         </div>
       </section>`).join('')}
     </div>`;
@@ -244,7 +268,7 @@
             button.setAttribute('aria-pressed', String(button === choice));
           }
           const overview = document.getElementById(choice.getAttribute('aria-controls'));
-          overview.innerHTML = `<h3>${escape(item.title)}</h3><p>${escape(item.summary)}</p>`;
+          overview.innerHTML = activityOverview(item);
         });
       }
     }
@@ -346,7 +370,7 @@
   app.addEventListener('click',event=>{
     const copy=event.target.closest('[data-speech-copy],[data-town-copy],[data-activity-copy]');
     if(copy){copyActivityUrl(copy);return;}
-    const activity=event.target.closest('[data-speech-open],[data-town-open]');
+    const activity=event.target.closest('[data-speech-open],[data-town-open],[data-activity-open]');
     if(activity){openActivityWindow(event,activity);return;}
     const word=event.target.closest('[data-nhe-word]');
     if(word&&vocabulary){const id=word.dataset.nheWord;vocabulary.selected.has(id)?vocabulary.selected.delete(id):vocabulary.selected.add(id);updateVocabulary();return;}

@@ -173,6 +173,50 @@ body:has(.unit-grid, .activity-folders) {
 .activity-panel h3 { margin: 0 0 10px; font-size: clamp(18px, 1.45vw, 23px); }
 .activity-panel p { margin: 0; line-height: 1.65; white-space: pre-line; }
 .activity-hint { color: #57646d; }
+.activity-preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 36vh;
+  margin: 18px 0 14px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f0f4f6;
+  color: #5c6a72;
+}
+.activity-preview img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.activity-launch-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.activity-launch-buttons > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #9eacb6;
+  border-radius: 10px;
+  background: white;
+  color: #34414a;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.activity-launch-buttons a { border-color: var(--folder-edge); background: var(--folder-face); }
+.activity-launch-buttons > :disabled {
+  border-color: #d8dee1;
+  background: #f3f5f6;
+  color: #63717a;
+  cursor: default;
+}
+.activity-launch [role="status"] { margin-top: 8px; }
+.activity-launch input { width: 100%; margin-top: 6px; padding: 7px 10px; }
 .activity-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
@@ -201,7 +245,8 @@ body:has(.unit-grid, .activity-folders) {
   background: var(--folder-face);
   box-shadow: inset 4px 0 var(--folder-accent);
 }
-.activity-tabs button:focus-visible, .activity-panel:focus-visible, .activity-choice:focus-visible {
+.activity-tabs button:focus-visible, .activity-panel:focus-visible, .activity-choice:focus-visible,
+.activity-launch-buttons > :focus-visible {
   outline: 3px solid #285c88;
   outline-offset: -5px;
 }
