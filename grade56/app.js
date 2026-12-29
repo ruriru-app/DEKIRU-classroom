@@ -199,25 +199,37 @@
     const eyebrow = subtitle ? `<p class="eyebrow">${subtitle}</p>` : '';
     return `<section class="page-heading"><button class="back-button" data-route="${back}" aria-label="戻る"><img src="../grade34/assets/ui/originals/戻る.svg" alt=""></button><div>${eyebrow}<h1>${title}</h1></div></section>`;
   }
-  // Each entry has a title and summary, with optional sampleImage, teacherUrl and studentUrl.
-  const activityCatalog = { Grade5: [], Grade6: [], others: [] };
+  const activityCatalog = {
+    Grade5: [],
+    Grade6: [],
+    others: [{
+      title: 'アルファベットビンゴ',
+      summary: '大文字・小文字を選び、26文字のうち25文字を5×5のマスに並べます。「おまかせで並べる」も使えます。シートが完成したら、先生が抽選した文字をタップして○をつけ、たて・よこ・ななめのビンゴを目指します。',
+      sampleImage: 'assets/alphabet-bingo-sheet-preview.webp',
+      teacherUrl: '../grade34/alphabet-bingo.html?view=draw',
+      teacherScreen: '抽選画面',
+      studentUrl: '../grade34/alphabet-bingo-sheet.html'
+    }]
+  };
 
   function activityOverview(item) {
-    const summary = item
-      ? `<h3>${escape(item.title)}</h3><p>${escape(item.summary)}</p>`
-      : '<p class="activity-hint">教材を選ぶと、ここに概要が表示されます。</p>';
     const preview = item?.sampleImage
-      ? `<img src="${escape(item.sampleImage)}" alt="${escape(item.title)}のサンプル画面">`
+      ? `<img loading="lazy" src="${escape(item.sampleImage)}" alt="${escape(item.title)}の児童用画面">`
       : `<span>${item ? 'サンプル画面は準備中です。' : 'サンプル画面'}</span>`;
-    const teacherLabel = '教師用画面を開く <span aria-hidden="true">↗</span>';
+    const screen = escape(item?.teacherScreen || '教師用画面');
+    const teacherLabel = `${screen}を開く <span aria-hidden="true">↗</span>`;
     const teacher = item?.teacherUrl
       ? `<a data-activity-open href="${escape(item.teacherUrl)}" target="_blank" rel="noopener noreferrer"
-           aria-label="教師用画面を別ウインドウで開く">${teacherLabel}</a>`
+           aria-label="${screen}を別ウインドウで開く">${teacherLabel}</a>`
       : `<button type="button" disabled>${teacherLabel}</button>`;
     const student = item?.studentUrl
       ? `data-activity-copy="${escape(new URL(item.studentUrl, document.baseURI).href)}"` : 'disabled';
-    return `<div class="activity-summary" aria-live="polite">${summary}</div>
+    return `<h2>${item ? escape(item.title) : '教材プレビュー'}</h2>
       <figure class="activity-preview">${preview}</figure>
+      <div class="activity-summary" aria-live="polite">
+        <h3>概要</h3>
+        ${item ? `<p>${escape(item.summary)}</p>` : '<p class="activity-hint">教材を選ぶと、ここに概要が表示されます。</p>'}
+      </div>
       <div class="activity-launch">
         <div class="activity-launch-buttons">
           ${teacher}
@@ -248,13 +260,12 @@
           <h2>教材一覧</h2>
           ${activityCatalog[name].length ? `<ul class="activity-list">
             ${activityCatalog[name].map((item, index) => `<li><button type="button"
-              class="activity-choice" data-item="${index}" aria-pressed="false"
+              class="activity-choice" data-item="${index}" aria-pressed="${index === 0}"
               aria-controls="overview-${name}">${escape(item.title)}</button></li>`).join('')}
           </ul>` : '<p class="activity-hint">教材は準備中です。</p>'}
         </div>
         <div class="activity-overview-pane">
-          <h2>概要</h2>
-          <div id="overview-${name}">${activityOverview()}</div>
+          <div class="activity-detail" id="overview-${name}">${activityOverview(activityCatalog[name][0])}</div>
         </div>
       </section>`).join('')}
     </div>`;

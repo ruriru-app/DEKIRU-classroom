@@ -62,7 +62,7 @@
   el('mode-upper').onclick = () => choose('upper');
   el('mode-lower').onclick = () => choose('lower');
   el('open-guide').onclick = () => { show('guide'); el('alphabet').replaceChildren(...letters.map(l => tile(l, false, true))); };
-  el('open-game').onclick = () => {
+  function openDraw() {
     cancelDraw(); game = create(mode); finished = false; show('game');
     el('game').classList.remove('finished');
     el('draw-label').textContent = 'DRAW';
@@ -70,7 +70,8 @@
     el('next').hidden = false; el('finish-game').hidden = false; el('close-game').hidden = true;
     el('drawn').replaceChildren(); el('current').replaceChildren(); el('current').textContent = '?';
     updateButtons();
-  };
+  }
+  el('open-game').onclick = openDraw;
   el('next').onclick = () => {
     if (!game || finished) return;
     if (game.state().drawing) {
@@ -135,5 +136,7 @@
     if (drawing) el('status').textContent = '抽選を中断しました。STARTで再開してください。';
   });
   window.addEventListener('pagehide', cancelDraw);
-  choose('upper'); show('home');
+  choose('upper');
+  if (new URLSearchParams(location.search).get('view') === 'draw') openDraw();
+  else show('home');
 })();
