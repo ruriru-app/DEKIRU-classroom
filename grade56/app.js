@@ -135,7 +135,7 @@
     ['sentences', 'Make Sentences'], ['activities', 'Activities']
   ];
 
-  function wordPicker(groups, storageError) {
+  function wordPicker(categories, storageError) {
     return `<button type="button" class="word-settings-toggle" aria-expanded="false" aria-controls="unit-word-settings">カードセット・練習設定</button>
     <aside class="nhe-sidebar" id="unit-word-settings" aria-label="カードセット・練習設定">
       <div class="unit-word-tools">
@@ -143,14 +143,19 @@
       </div>
       <div class="unit-word-picker">
         <h2>使用する単語を選ぶ <small data-nhe-count></small></h2>
-        <div class="unit-word-groups">${groups.map((g,index) => `<div class="word-group">
-          <label class="group-toggle"><input type="checkbox" aria-label="${escape(g.label)}をまとめて選択" data-nhe-group="${escape(g.id)}" ${g.cards.length ? '' : 'disabled'}></label>
-          <button type="button" class="word-group-open" data-word-picker aria-haspopup="dialog" aria-controls="word-group-${index}" ${g.cards.length ? '' : 'disabled'}>
-            <span>${escape(g.label)}</span><small>${g.cards.length}語</small>
+        <div class="unit-word-groups">${categories.map(({label, levels},index) => `<div class="word-group">
+          <button type="button" class="word-group-open" data-word-picker aria-haspopup="dialog" aria-controls="word-group-${index}" aria-label="${escape(label)}の単語を個別に選ぶ">
+            <span>${escape(label)}</span>
           </button>
+          ${levels.map(g => `<label class="group-toggle" title="${escape(label)} ${g.levelLabel}（${g.cards.length}語）">
+            <input type="checkbox" aria-label="${escape(label)} ${g.levelLabel}をまとめて選択" data-nhe-group="${escape(g.id)}" ${g.cards.length ? '' : 'disabled'}>
+            <span lang="en">${g.levelLabel}</span>
+          </label>`).join('')}
           <dialog id="word-group-${index}" class="nhe-set-dialog unit-word-dialog" aria-labelledby="word-title-${index}">
-            <div class="word-dialog-heading"><h2 id="word-title-${index}">${escape(g.label)}</h2><form method="dialog"><button class="secondary-button">閉じる</button></form></div>
-            <div class="word-group-items">${g.cards.map(c => `<button type="button" class="word-chip" data-nhe-word="${escape(c.id)}" aria-pressed="false">${escape(c.english)}</button>`).join('')}</div>
+            <div class="word-dialog-heading"><h2 id="word-title-${index}">${escape(label)}</h2><form method="dialog"><button class="secondary-button">閉じる</button></form></div>
+            ${levels.map(g => `<section><h3>${g.levelLabel} <small>${g.cards.length}語</small></h3>
+              <div class="word-group-items">${g.cards.map(c => `<button type="button" class="word-chip" data-nhe-word="${escape(c.id)}" aria-pressed="false">${escape(c.english)}</button>`).join('')}</div>
+            </section>`).join('')}
           </dialog>
         </div>`).join('')}</div>
       </div>
@@ -169,18 +174,22 @@
   function renderUnit(key,book,unit,requestedTab) {
     const data=window.DEKIRU_DATA;
     const config=window.NheUnits.get(key,unit);
-    const groups = [...config.main, ...config.sub].flatMap((category, index) =>
-      ['standard', 'plus'].flatMap(level => {
+    const categories = [...config.main, ...config.sub].map((category, index) => {
+      const label = data.categoryLabels[category];
+      const levels = ['standard', 'plus'].flatMap(level => {
         const cards = data.cards.filter(card => card.category === category && card.displayGroup === level);
         if (level === 'plus' && cards.length === 0) return [];
         return [{
           id: category + ':' + level,
-          label: data.categoryLabels[category] + (level === 'plus' ? ' Plus' : ''),
+          label: label + (level === 'plus' ? ' Plus' : ''),
+          levelLabel: level === 'plus' ? 'Plus' : 'Basic',
           initial: index < config.main.length && level === 'standard',
           cards
         }];
-      })
-    );
+      });
+      return {label, levels};
+    });
+    const groups = categories.flatMap(category => category.levels);
     const storageKey='dekiru:nhe-vocabulary:'+key+':'+unit+(key==='nh6'&&unit===5?':v2':'');
     let selected=groups.filter(g=>g.initial).flatMap(g=>g.cards.map(c=>c.id));
     let storageError=false;
@@ -198,7 +207,7 @@
       }
     } catch {}
     const contents = {
-      words: wordPicker(groups, storageError),
+      words: wordPicker(categories, storageError),
       phrases: '<div class="feature-grid unit-phrase-entries"></div>',
       sentences: '<p class="activity-hint">教材は準備中です。</p>',
       activities: tiles ? '<div class="feature-grid">' + tiles + '</div>' : '<p class="activity-hint">このUnitの活動は準備中です。</p>'

@@ -6,7 +6,7 @@ async function withPractice(kind,run){
   const p=t.page;await p.goto(t.base+(kind==='nhe'?t.senior+'/index.html#/unit/nh6/6':t.grade+'/index.html#/unit/lt1/4'));
   if(kind==='nhe'){
    await p.locator('[data-nhe-group="living_things:plus"]').check();
-   assert.equal(await p.locator('[data-practice-setting="layout"]').inputValue(),'3');
+   assert.equal(await p.locator('[data-practice-setting="layout"]').inputValue(),'list');
    await p.locator('.practice-card').first().waitFor();
   }else{await p.locator('summary').filter({hasText:'Words & Phrases'}).click();await p.locator('[data-feature="pronunciation"]').click();}
   await p.evaluate(()=>document.fonts.ready);
@@ -68,4 +68,31 @@ test('a fitted long phrase grows again on a wider screen, without splitting a si
   await choose(p,layout);
   assert.equal(await word.evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getClientRects().length;}),1,'A single word remains on one line');
  }
+}));
+
+test('Words uses one narrow picker column when the groups fit and widens only for overflow',async()=>withPractice('nhe',async({page:p})=>{
+  await p.goto(new URL('#/unit/nh6/1/words',p.url()).href);
+  const picker=p.locator('#unit-word-settings');
+  const grid=picker.locator('.unit-word-groups');
+  const order=picker.getByRole('combobox',{name:'表示順'});
+  await order.selectOption('random');
+  const layout=picker.getByRole('combobox',{name:'表示枚数'});
+  assert.equal(await layout.inputValue(),'list');
+  const sports=grid.locator('.word-group').filter({has:p.getByRole('button',{name:'スポーツの単語を個別に選ぶ',exact:true})});
+  assert.equal(await sports.getByRole('checkbox').count(),2);
+  assert.equal(await grid.locator('.word-group').count(),10);
+  const widths=[];
+  for(const [height,columns] of [[1080,1],[520,2],[1080,1]]){
+    await p.setViewportSize({width:1366,height});
+    await settle(p);
+    assert.equal(await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),columns);
+    const last=await grid.locator('.word-group').last().boundingBox();
+    assert.ok(last.y+last.height<=height);
+    const a=await layout.boundingBox(),b=await order.boundingBox();
+    assert.ok(Math.abs(a.y-b.y)<1 && a.x+a.width<=b.x);
+    widths.push((await picker.boundingBox()).width);
+  }
+  assert.ok(widths[0]<widths[1]);
+  assert.equal(widths[0],widths[2]);
+  assert.equal(await order.inputValue(),'random');
 }));

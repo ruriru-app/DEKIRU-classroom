@@ -4,8 +4,7 @@ window.NhePractice=(()=>{
  const layoutLabels = {1: '1枚ずつ', 3: '3枚ずつ', 5: '5枚ずつ', list: '一覧'};
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function mount(app,items,options={}){
-  const practice=CardPractice.create(layoutLabels),display={image:true,english:true,japanese:false};
-  practice.configure('layout','3');
+  const practice=CardPractice.create(layoutLabels, '表示順'),display={image:true,english:true,japanese:false};
   const section=app.querySelector('.nhe-content'),workspace=section.parentElement;
   const menu=app.querySelector('.unit-menu');
   const wordPanel=menu.querySelector('#unit-words'),sidebar=wordPanel.querySelector('.nhe-sidebar');
@@ -14,6 +13,16 @@ window.NhePractice=(()=>{
   const toggle=wordPanel.querySelector('.word-settings-toggle');
   const phraseEntries=menu.querySelector('.unit-phrase-entries');
   const restaurant=options.book==='nh5'&&Number(options.unit)===6;
+
+  const picker = sidebar.querySelector('.unit-word-picker');
+  function fitPicker() {
+    if (!sidebar.isConnected || sidebar.parentElement !== wordPanel || !sidebar.getClientRects().length) return;
+    // Measure the narrow arrangement before deciding whether a second column is needed.
+    wordPanel.classList.remove('two-word-columns');
+    const bottom = picker.getBoundingClientRect().bottom + window.scrollY;
+    const padding = parseFloat(getComputedStyle(sidebar).paddingBottom);
+    wordPanel.classList.toggle('two-word-columns', bottom + padding > document.documentElement.clientHeight);
+  }
 
   // The restaurant activity shares the Unit's current vocabulary selection.
   function openPractice(view,withPicker) {
@@ -25,6 +34,7 @@ window.NhePractice=(()=>{
    view.hidden=true;
    if(workspace.contains(sidebar))wordPanel.insertBefore(sidebar,panel);
    workspace.hidden=true;menu.hidden=false;trigger.focus();
+   fitPicker();
   }
   const settings=document.createElement('section');settings.className='nhe-practice-settings';
   settings.innerHTML='<div class="word-display-options"><h2>表示設定</h2>'+Object.entries({image:'絵',english:'英語',japanese:'日本語'}).map(([key,label])=>`<label><input type="checkbox" data-nhe-display="${key}" ${display[key]?'checked':''}> ${label}</label>`).join(' ')+'</div>'+practice.settings();
@@ -58,9 +68,15 @@ window.NhePractice=(()=>{
   }
   function tabChanged(){
    if(wordPanel.hidden)window.speechSynthesis?.cancel();
-   else renderCards();
+   else { fitPicker(); renderCards(); }
   }
+  const statusObserver = new MutationObserver(fitPicker);
+  statusObserver.observe(sidebar.querySelector('.unit-saved-tools'), {childList:true, subtree:true, characterData:true});
+  window.addEventListener('resize', fitPicker);
+  document.fonts?.ready.then(fitPicker);
   function close(){
+   statusObserver.disconnect();
+   window.removeEventListener('resize', fitPicker);
    conversation?.close();phrases?.close();
    if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});
    window.speechSynthesis?.cancel();
@@ -68,6 +84,7 @@ window.NhePractice=(()=>{
   }
   toggle.addEventListener('click',()=>{
    toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+   fitPicker();
   });
   settings.addEventListener('change',event=>{
    const el=event.target;
@@ -85,6 +102,7 @@ window.NhePractice=(()=>{
    if(card&&window.speechSynthesis){speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(card.dataset.speak);utterance.lang='en-US';utterance.rate=0.78;speechSynthesis.speak(utterance);}
   });
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.classList.contains('fullscreen-content'))panel.classList.remove('fullscreen-content');});
+  fitPicker();
   renderCards();
   return {refresh,tabChanged,close};
  }
