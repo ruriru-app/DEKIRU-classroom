@@ -169,10 +169,18 @@
   function renderUnit(key,book,unit,requestedTab) {
     const data=window.DEKIRU_DATA;
     const config=window.NheUnits.get(key,unit);
-    const groups=[...config.main,...config.sub].flatMap((category,index)=>['standard','plus'].map(level=>({
-      id:category+':'+level, label:data.categoryLabels[category]+(level==='plus'?' Plus':''),
-      initial:index<config.main.length&&level==='standard', cards:data.cards.filter(c=>c.category===category&&c.displayGroup===level)
-    })));
+    const groups = [...config.main, ...config.sub].flatMap((category, index) =>
+      ['standard', 'plus'].flatMap(level => {
+        const cards = data.cards.filter(card => card.category === category && card.displayGroup === level);
+        if (level === 'plus' && cards.length === 0) return [];
+        return [{
+          id: category + ':' + level,
+          label: data.categoryLabels[category] + (level === 'plus' ? ' Plus' : ''),
+          initial: index < config.main.length && level === 'standard',
+          cards
+        }];
+      })
+    );
     const storageKey='dekiru:nhe-vocabulary:'+key+':'+unit+(key==='nh6'&&unit===5?':v2':'');
     let selected=groups.filter(g=>g.initial).flatMap(g=>g.cards.map(c=>c.id));
     let storageError=false;
