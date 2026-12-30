@@ -6,7 +6,7 @@ async function withPractice(kind,run){
   const p=t.page;await p.goto(t.base+(kind==='nhe'?t.senior+'/index.html#/unit/nh6/6':t.grade+'/index.html#/unit/lt1/4'));
   if(kind==='nhe'){
    await p.locator('[data-nhe-group="living_things:plus"]').check();
-   await p.getByText('Words and Phrases',{exact:true}).click();await p.getByRole('button',{name:'発音練習',exact:true}).click();
+   await p.getByRole('tab',{name:'Words',exact:true}).click();await p.getByRole('button',{name:'発音練習',exact:true}).click();
   }else{await p.locator('summary').filter({hasText:'Words & Phrases'}).click();await p.locator('[data-feature="pronunciation"]').click();}
   await p.evaluate(()=>document.fonts.ready);await p.waitForFunction(()=>[...document.querySelectorAll('.practice-card img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:45000});await run(t);assert.deepEqual(errors,[],'No browser script errors');
  }finally{await t.close();}

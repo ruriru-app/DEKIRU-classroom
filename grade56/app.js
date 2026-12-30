@@ -130,7 +130,31 @@
     const townLevel3=key==='nh5'&&unit===5?'<div class="feature-tile town-entry-tile"><a class="town-entry-open" data-town-open href="../games/ruriru-town-level3.html" target="_blank" rel="noopener noreferrer"><strong>RuRiRu Town LEVEL 3<br>道案内 ― 声で案内しよう</strong><p>英語で一文ずつ話し、キャラクターを目的地まで案内しよう</p></a><div class="town-entry-actions"><small>別ウインドウで開く ↗</small><button type="button" class="secondary-button" data-town-copy="https://ruriru-app.github.io/DEKIRU-classroom/games/ruriru-town-level3.html">児童用URLをコピー</button></div><p class="town-entry-status" role="status" hidden></p><input class="town-entry-url" aria-label="配信用URL" readonly hidden></div>':'';
     return world+restaurant+burgerShop+partyShopping+numberCatch+town+townLevel2+townLevel3+animals+(window.InterviewLinks?.tiles(key,unit)||'')+(window.InterviewBingoLinks?.tiles(key,unit)||'')+(window.TypingActivities?.tiles(key,unit)||'');
   }
-  function renderUnit(key,book,unit) {
+  const unitTabs = [
+    ['words', 'Words'], ['phrases', 'Phrases'],
+    ['sentences', 'Make Sentences'], ['activities', 'Activities']
+  ];
+
+  function wordPicker(groups, storageError) {
+    return `<div class="nhe-sidebar">
+      <div class="unit-word-tools">
+        <button type="button" class="unit-practice-entry" data-word-practice>発音練習</button>
+        <div class="unit-saved-tools"><p class="nhe-save-status" role="status">${storageError ? '保存状態を読み込めませんでした。' : ''}</p></div>
+      </div>
+      <div class="unit-word-picker">
+        <h2>使用する単語を選ぶ <small data-nhe-count></small></h2>
+        <div class="unit-word-groups">${groups.map(g => `<details class="word-group">
+          <summary><span class="group-check">
+            <input type="checkbox" aria-label="${escape(g.label)}をまとめて選択" data-nhe-group="${escape(g.id)}" ${g.cards.length ? '' : 'disabled'}>
+            <span data-nhe-group-label>${escape(g.label)}</span><span>（${g.cards.length}）</span>
+          </span></summary>
+          <div class="word-group-items">${g.cards.map(c => `<button class="word-chip" data-nhe-word="${escape(c.id)}" aria-pressed="false">${escape(c.english)}</button>`).join('') || '<p>追加の単語はありません。</p>'}</div>
+        </details>`).join('')}</div>
+      </div>
+    </div>`;
+  }
+
+  function renderUnit(key,book,unit,requestedTab) {
     const data=window.DEKIRU_DATA;
     const config=window.NheUnits.get(key,unit);
     const groups=[...config.main,...config.sub].flatMap((category,index)=>['standard','plus'].map(level=>({
@@ -146,9 +170,41 @@
     const title=book.units[unit-1].title;
     document.title='Unit '+unit+' — '+title+' | '+book.title;
     const tiles=activityTiles(key,unit);
-    app.innerHTML=`<div class="nhe-workspace"><aside class="nhe-sidebar">${heading(title,book.title+' Unit '+unit,'#/book/'+key)}<h2>使用する単語を選ぶ <small data-nhe-count></small></h2>${groups.map(g=>`<details class="word-group"><summary><span class="group-check"><input type="checkbox" aria-label="${g.label}をまとめて選択" data-nhe-group="${g.id}" ${g.cards.length?'':'disabled'}><span data-nhe-group-label>${g.label}</span><span>（${g.cards.length}）</span></span></summary><div class="word-group-items">${g.cards.map(c=>`<button class="word-chip" data-nhe-word="${escape(c.id)}" aria-pressed="false">${escape(c.english)}</button>`).join('')||'<p>追加の単語はありません。</p>'}</div></details>`).join('')}<p class="nhe-save-status" role="status">${storageError?'保存状態を読み込めませんでした。':''}</p></aside><section class="nhe-content">${heading(title,book.title+' Unit '+unit,'#/book/'+key)}<div class="nhe-sections">${['Words and Phrases','Small Talk','Make Sentences','Activities'].map(name=>`<details><summary>${name}</summary><div class="nhe-section-body">${name==='Activities'&&tiles?'<div class="feature-grid">'+tiles+'</div>':'<p>準備中です。教材・活動はこれから追加します。</p>'}</div></details>`).join('')}</div></section></div>`;
+    let selectedTab = unitTabs.some(([id]) => id === requestedTab) ? requestedTab : 'words';
+    try {
+      if (sessionStorage.getItem('dekiru:nhe-return-activities') === key + ':' + unit) {
+        if (!requestedTab) selectedTab = 'activities';
+        sessionStorage.removeItem('dekiru:nhe-return-activities');
+      }
+    } catch {}
+    const contents = {
+      words: wordPicker(groups, storageError),
+      phrases: '<div class="feature-grid unit-phrase-entries"></div>',
+      sentences: '<p class="activity-hint">教材は準備中です。</p>',
+      activities: tiles ? '<div class="feature-grid">' + tiles + '</div>' : '<p class="activity-hint">このUnitの活動は準備中です。</p>'
+    };
+    app.innerHTML = `<div class="unit-page" data-book="${key}">
+      <div class="unit-menu">
+        <div class="activity-folder-bar">
+          ${heading(title, book.title + ' Unit ' + unit, '#/book/' + key)}
+          <div class="activity-tabs" role="tablist" aria-label="Unitの教材">
+            ${unitTabs.map(([id, label]) => `<button type="button" role="tab" lang="en" data-folder="${id}"
+              id="tab-${id}" aria-controls="unit-${id}" aria-selected="${selectedTab === id}"
+              tabindex="${selectedTab === id ? 0 : -1}">${label}</button>`).join('')}
+          </div>
+        </div>
+        ${unitTabs.map(([id]) => `<section class="activity-panel unit-panel" role="tabpanel" data-folder="${id}"
+          id="unit-${id}" aria-labelledby="tab-${id}" tabindex="0" ${selectedTab === id ? '' : 'hidden'}>
+          ${contents[id]}
+        </section>`).join('')}
+        <svg class="unit-menu-island" viewBox="${book.islandViewBox}" aria-hidden="true" focusable="false">
+          <use href="${mapArtwork}#${book.islandLayer}"></use>
+        </svg>
+      </div>
+      <div class="nhe-workspace" hidden><div class="nhe-content"></div></div>
+    </div>`;
+    bindFolderTabs(id => history.replaceState(null, '', '#/unit/' + key + '/' + unit + '/' + id));
     renderUnitMakeSentences(key,unit);
-    try{if(sessionStorage.getItem('dekiru:nhe-return-activities')===key+':'+unit){app.querySelector('.nhe-sections details:last-child').open=true;sessionStorage.removeItem('dekiru:nhe-return-activities');}}catch{}
     updateVocabulary(false);
     window.NheSavedSets.mount(app.querySelector('.nhe-sidebar'),{
       unit:key+':'+unit,groups,getSelected:()=>vocabulary.selected,
@@ -160,8 +216,7 @@
     const hasBuild=window.SpeechPresets?.list().some(p=>p.book===book&&p.unit===unit);
     const entries=window.NheSpeechLinks?.entries(hasBuild,book,unit)||[];
     if(!entries.length)return;
-    const section=[...app.querySelectorAll('.nhe-sections details')].find(el=>el.querySelector('summary')?.textContent==='Make Sentences');
-    const body=section?.querySelector('.nhe-section-body');
+    const body=app.querySelector('#unit-sentences');
     if(body)body.innerHTML='<div class="feature-grid make-sentences-grid">'+entries.map(entry=>'<div class="feature-tile speech-entry-tile" data-speech-kind="'+escape(entry.id)+'"><a class="speech-entry-open" data-speech-open href="'+escape(entry.path)+'" target="_blank" rel="noopener noreferrer"><strong>'+escape(entry.title)+'</strong><p>'+escape(entry.description)+'</p></a><div class="speech-entry-actions"><small>別ウインドウで開く ↗</small><button type="button" class="secondary-button" data-speech-copy="'+escape(entry.publicUrl)+'">URLをコピー</button></div><p class="speech-entry-status" role="status" hidden></p><input class="speech-entry-url" aria-label="配信用URL" readonly hidden></div>').join('')+'</div>';
   }
   async function copyActivityUrl(button){
@@ -448,9 +503,13 @@
         overview.querySelector('.activity-level-content').innerHTML = activityContent(activity, activity.variants[button.dataset.variant]);
       });
     }
+    bindFolderTabs(id => history.replaceState(null, '', '#/activities/' + id));
+  }
+
+  function bindFolderTabs(onSelect) {
     const tabs = Array.from(app.querySelectorAll('.activity-tabs [role="tab"]'));
     function selectTab(selectedTab) {
-      history.replaceState(null, '', '#/activities/' + selectedTab.dataset.folder);
+      onSelect(selectedTab.dataset.folder);
       for (const tab of tabs) {
         const active = tab === selectedTab;
         tab.setAttribute('aria-selected', String(active));
@@ -478,7 +537,7 @@
     mapResizeObserver?.disconnect();
     pronunciation?.close();pronunciation=null;
     vocabulary=null;
-    const [page,key,number] = location.hash.replace(/^#\/?/,'').split('/');
+    const [page,key,number,tab] = location.hash.replace(/^#\/?/,'').split('/');
     const book=books[key];
     if(page==='phonics' && (key==='nh5' || key==='nh6')) {
       location.replace('../grade34/phonics.html?from='+key);
@@ -511,7 +570,7 @@
           </div>
         </section>`;
     } else if(book && page==='unit' && window.NheUnits.get(key,number)) {
-      renderUnit(key,book,Number(number));
+      renderUnit(key,book,Number(number),tab);
     } else if(book && (page==='phonics' || (page==='unit' && /^[1-8]$/.test(number)))) {
       const title=page==='phonics'?'Phonics':`Unit ${number} — ${book.units[Number(number)-1].title}`;
       document.title=title+' | '+book.title;

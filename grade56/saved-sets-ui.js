@@ -6,7 +6,7 @@
   window.addEventListener('hashchange',closeDialog);
   function mount(sidebar,{unit,groups,getSelected,apply}) {
     const list=document.createElement('section');list.className='nhe-saved-sets';
-    sidebar.querySelector('.page-heading').after(list);
+    sidebar.querySelector('.unit-saved-tools').prepend(list);
     const save=document.createElement('button');save.className='secondary-button nhe-set-save';save.dataset.nheSaveSet='';save.textContent='セットを保存';
     sidebar.querySelector('.nhe-save-status').before(save);
     const status=document.createElement('p');status.dataset.nheSetStatus='';status.setAttribute('role','status');save.after(status);

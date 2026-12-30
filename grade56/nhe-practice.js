@@ -4,17 +4,30 @@ window.NhePractice=(()=>{
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function mount(app,items,options={}){
   const practice=CardPractice.create(),display={image:true,english:true,japanese:false};
-  const section=app.querySelector('.nhe-content'),menu=section.querySelector('.nhe-sections'),heading=section.querySelector('.page-heading');
+  const section=app.querySelector('.nhe-content'),workspace=section.parentElement;
+  const menu=app.querySelector('.unit-menu'),heading=menu.querySelector('.page-heading');
+  const wordPanel=menu.querySelector('#unit-words'),sidebar=wordPanel.querySelector('.nhe-sidebar');
+  const entry=sidebar.querySelector('[data-word-practice]');
+  const phraseEntries=menu.querySelector('.unit-phrase-entries');
   const restaurant=options.book==='nh5'&&Number(options.unit)===6;
-  const entry=document.createElement('button');entry.className='feature-tile';entry.innerHTML=restaurant?'<strong>WORDS</strong><p>発音練習</p>':'発音練習';
-  const body=menu.querySelector('.nhe-section-body');body.replaceChildren(entry);
+
+  // Use the same picker and saved sets on the menu and during card practice.
+  function openPractice(panel, withPicker) {
+   if(withPicker)workspace.prepend(sidebar);
+   menu.hidden=true;workspace.hidden=false;panel.hidden=false;
+  }
+  function closePractice(panel, trigger) {
+   if(panel.hidden)return;
+   panel.hidden=true;wordPanel.append(sidebar);
+   workspace.hidden=true;menu.hidden=false;trigger.focus();
+  }
   const settings=document.createElement('section');settings.className='nhe-practice-settings';settings.hidden=true;
   settings.innerHTML='<h2>表示設定</h2>'+Object.entries({image:'絵',english:'英語',japanese:'日本語'}).map(([key,label])=>`<label><input type="checkbox" data-nhe-display="${key}" ${display[key]?'checked':''}> ${label}</label>`).join(' ')+practice.settings(true);
-  app.querySelector('.nhe-sidebar').append(settings);
+  sidebar.querySelector('.unit-word-tools').append(settings);
   const panel=document.createElement('section');panel.className='content-panel nhe-practice';panel.dataset.nhePractice='';panel.hidden=true;section.append(panel);
   let active=false;
-  const phrases=restaurant?window.NheRestaurantPhrases?.mount({app,menu,heading,body,items}):null;
-  const conversation=talk({section,menu,heading,body},Number(options.unit),options.book);
+  const phrases=restaurant?window.NheRestaurantPhrases?.mount({section,body:phraseEntries,items,openPractice,closePractice}):null;
+  const conversation=talk({section,body:phraseEntries,openPractice,closePractice},Number(options.unit),options.book);
   function refresh(){
    phrases?.refresh();
    if(!active)return;
@@ -23,14 +36,14 @@ window.NhePractice=(()=>{
     const past=options.book==='nh6'&&c.category==='past_actions'&&GradeSixPast[c.english];
     const source=CardSet.source(past?DEKIRU_DATA.cards.find(x=>x.english===past&&x.category.startsWith('actions_'))||c:c);
     return `<button class="practice-card ${display.image?'':'no-picture'}" data-speak="${escape(c.speech||c.english)}" aria-label="${escape(c.english)}を発音">${display.image?`<div class="practice-art">${source?`<img class="${past?'talk-image-sepia':''}" src="${escape(source)}" alt="">`:'<span>No image</span>'}</div>`:''}<div class="practice-label">${display.english?`<strong>${escape(c.english)}</strong>`:''}${display.japanese?`<small>${escape(c.japanese)}</small>`:''}</div></button>`;
-   }).join('')}</div>`:'<p>左側のメニューで練習する単語を選んでください。</p>'}</div></div>`;
+   }).join('')}</div>`:'<p>「使用する単語を選ぶ」で練習する単語を選んでください。</p>'}</div></div>`;
    CardPractice.fitLabels(app);
   }
   function close(){
    if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});
-   window.speechSynthesis?.cancel();active=false;panel.classList.remove('fullscreen-content');panel.hidden=true;panel.replaceChildren();settings.hidden=true;menu.hidden=false;heading.hidden=false;CardPractice.fitLabels(app);
+   window.speechSynthesis?.cancel();active=false;panel.classList.remove('fullscreen-content');panel.replaceChildren();settings.hidden=true;closePractice(panel,entry);CardPractice.fitLabels(app);
   }
-  entry.addEventListener('click',()=>{active=true;menu.hidden=true;heading.hidden=true;settings.hidden=false;panel.hidden=false;refresh();panel.querySelector('[data-practice-back]').focus();});
+  entry.addEventListener('click',()=>{active=true;openPractice(panel,true);settings.hidden=false;refresh();panel.querySelector('[data-practice-back]').focus();});
   settings.addEventListener('change',event=>{
    const el=event.target;
    if(el.dataset.practiceSetting)practice.configure(el.dataset.practiceSetting,el.value);
@@ -38,7 +51,7 @@ window.NhePractice=(()=>{
    refresh();
   });
   panel.addEventListener('click',async event=>{
-   if(event.target.closest('[data-practice-back]')){close();entry.focus();return;}
+   if(event.target.closest('[data-practice-back]')){close();return;}
    if(event.target.closest('[data-practice-fullscreen]')){
     if(panel.classList.contains('fullscreen-content'))panel.classList.remove('fullscreen-content');
     else try{if(document.fullscreenElement===panel)await document.exitFullscreen();else await panel.requestFullscreen();}catch{panel.classList.add('fullscreen-content');}
@@ -50,7 +63,7 @@ window.NhePractice=(()=>{
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.classList.contains('fullscreen-content'))panel.classList.remove('fullscreen-content');});
   return {refresh,close:()=>{conversation?.close();phrases?.close();close();}};
  }
-function talk({section,menu,heading,body},unit,book){
+function talk({section,body,openPractice,closePractice},unit,book){
  const model=book==='nh6'?GradeSixTalk(unit):unit===7?null:GradeFiveTalk(unit);
  const places=[
  ['Shiga','滋賀','Lake Biwa','lake','in'],['Aichi','愛知','Nagoya','city','in'],['Gifu','岐阜','Takayama','mountain','in'],['Kyoto','京都','Arashiyama','forest','in'],['Osaka','大阪','Osaka Castle','castle','at'],['Hokkaido','北海道','Sapporo','city','in'],['Okinawa','沖縄','Ishigaki Island','island','on'],['Tokyo','東京','Ueno Park','park','in'],['Nara','奈良','Nara Park','park','in'],['Kanagawa','神奈川','Yokohama','city','in']
@@ -68,11 +81,17 @@ function talk({section,menu,heading,body},unit,book){
  let destination=0,index=-1,kind='',sound=true,split=false,rate=.75,cards,observer;
  const chosen=['go fishing','eat lunch'],feelings=['exciting','colorful'];
  let season='fall';
- const entry=document.createElement('button');entry.className='feature-tile';entry.textContent='文で話そう';body.append(entry);
+ const entry=document.createElement('button');entry.className='feature-tile';entry.setAttribute('aria-label','文で話そう');
+ const example=lines(0).slice(0,2).map((row,i)=>{
+  const end=model?model.lessons[0].rows[i].at(-1):i===0?'?':'.';
+  return '<span lang="en">'+escape(row.map(t=>t.word).join(' ')+end)+'</span>';
+ }).join('');
+ entry.innerHTML='<strong>文で話そう</strong><span class="unit-phrase-example">'+example+'</span>';
+ body.append(entry);
  const panel=document.createElement('section');panel.className='travel7';panel.hidden=true;section.append(panel);
  const audio=SentenceAudio.create({root:panel,getRate:()=>rate,getEnabled:()=>sound,onError:m=>{const s=panel.querySelector('[role=status]');if(s)s.textContent=m}});
  function clear(){audio.stop();observer?.disconnect();cards?.dispose()}
- function close(){if(panel.hidden)return;clear();panel.hidden=true;panel.innerHTML='';menu.hidden=heading.hidden=false;entry.focus()}
+ function close(){if(panel.hidden)return;clear();panel.innerHTML='';closePractice(panel,entry)}
  function token(word,role='neutral',selectionKey='',pic=word,symbol=symbols[pic]){
   return {word,role,selectionKey,image:symbols[pic]&&pic!=="city"&&pic!=="park"&&pic!=="castle"?null:art.get(pic),symbol:symbol||'•'};
  }
@@ -146,7 +165,7 @@ function talk({section,menu,heading,body},unit,book){
   }
   panel.querySelector('.return').onclick=()=>{if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});panel.classList.remove('wide');if(n<0)close();else show()};
  }
- entry.onclick=()=>{menu.hidden=heading.hidden=true;panel.hidden=false;show()};
+ entry.onclick=()=>{openPractice(panel,false);show();panel.querySelector('.return').focus()};
  return {close,refresh(){}};
 }
  return {mount};

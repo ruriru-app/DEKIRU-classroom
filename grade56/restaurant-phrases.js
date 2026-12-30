@@ -8,9 +8,9 @@ function exchange(first,second,price){
  if(!Number.isInteger(Number(price))||Number(price)<1||Number(price)>99999)throw Error('値段を1～99999円の数字で入力してください。');
  return {orderQuestion:'What would you like?',orderAnswer:"I'd like "+item(first)+(second?' and '+item(second):'')+'.',priceQuestion:'How much is it?',priceAnswer:"It's "+Number(price)+' yen.'};
 }
-function mount({app,menu,heading,body,items}){
+function mount({section,body,items,openPractice,closePractice}){
  const entry=document.createElement('button');entry.className='feature-tile';entry.innerHTML='<strong>PHRASES</strong><p>文章の練習</p>';body.append(entry);
- const panel=document.createElement('section');panel.className='content-panel nhe-restaurant-phrases';panel.hidden=true;app.querySelector('.nhe-content').append(panel);
+ const panel=document.createElement('section');panel.className='content-panel nhe-restaurant-phrases';panel.hidden=true;section.append(panel);
  let active=false,activity='',first='food_010',second='drink_004',price='940',target='first',sound=true,clarity=false,rate=.55;
  const all=root.DEKIRU_DATA.cards,products=()=>items().filter(c=>['foods','drinks','desserts'].includes(c.category));
  const image=c=>c?root.CardSet.source(c):'';
@@ -18,7 +18,7 @@ function mount({app,menu,heading,body,items}){
  const cards=root.SentenceCards.create({root:panel,iconUrl:'../grade34/assets/ui/originals/読み上げボタン.svg',resolveImage:t=>image(all.find(c=>c.id===t.cardId)),audio:{speak:speech.speak,sentence:(text,parts,el)=>speech.sentence(text,parts,el,clarity)},contractions:{"i'd":['I','would'],"it's":['it','is']},onSelect:key=>{target=key;renderChoices();},onLayout:fit});
  function fit(){const stage=panel.querySelector('.talk-stage');if(stage)cards.fit(stage);}
  const observer=new ResizeObserver(fit);observer.observe(panel);
- function close(){speech.stop();active=false;activity='';panel.hidden=true;menu.hidden=false;heading.hidden=false;}
+ function close(){speech.stop();active=false;activity='';closePractice(panel,entry);}
  function token(word,role='neutral',selectionKey='',symbol='•'){
   const source=all.find(c=>c.english.toLowerCase()===(word==="I'd"?'i':word.toLowerCase()));
   return {word,role,selectionKey,symbol,cardId:source?.id};
@@ -57,7 +57,7 @@ function mount({app,menu,heading,body,items}){
   panel.innerHTML='<div class="talk-shell"><div class="talk-topbar"><button class="talk-back" data-back aria-label="やり取りの一覧へ戻る">◀</button><div class="talk-rules">'+[['subject','だれが'],['negative','打ち消し'],['verb','何する'],['adjective','どんな'],['object','だれを・何を'],['place','どこ'],['time','いつ']].map(([role,label])=>'<div class="talk-rule role-'+role+'">'+label+'</div>').join('')+'</div><div class="talk-audio-controls"><div class="talk-icon-row">'+[['sound','音声オン・オフ',sound,''],['clarity','１語ずつ発音',clarity,' second']].map(([key,label,on,extra])=>'<button class="talk-icon-control" data-toggle="'+key+'" aria-label="'+label+'" aria-pressed="'+on+'"><span class="talk-svg-crop'+extra+'"><img src="'+audioIcon+'" alt=""></span></button>').join('')+'</div><label class="talk-speed-control">速さ<select data-rate>'+[[.55,'ゆっくり'],[.85,'ふつう'],[1.2,'はやめ']].map(([n,label])=>'<option value="'+n+'"'+(rate===n?' selected':'')+'>'+label+'</option>').join('')+'</select></label></div></div><div class="talk-stage-wrap"><div class="talk-stage" aria-label="'+(activity==='order'?'注文':'値段')+'のやり取り"></div></div><div class="talk-choice-panel" data-choices></div></div>';
   renderChoices();renderStage();
  }
- entry.onclick=()=>{active=true;activity='';menu.hidden=true;heading.hidden=true;panel.hidden=false;refresh();};
+ entry.onclick=()=>{active=true;activity='';openPractice(panel,true);refresh();panel.querySelector('[data-back]').focus();};
  panel.onclick=e=>{
   const button=e.target.closest('button');if(!button)return;
   if(button.hasAttribute('data-back')){speech.stop();if(activity){activity='';refresh();}else close();}
