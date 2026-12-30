@@ -1,9 +1,10 @@
 /* Uses the same card layout and ordering controls as Let's Try. */
 window.NhePractice=(()=>{
  'use strict';
+ const layoutLabels = {1: '1枚ずつ', 3: '3枚ずつ', 5: '5枚ずつ', list: '一覧'};
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function mount(app,items,options={}){
-  const practice=CardPractice.create(),display={image:true,english:true,japanese:false};
+  const practice=CardPractice.create(layoutLabels),display={image:true,english:true,japanese:false};
   practice.configure('layout','3');
   const section=app.querySelector('.nhe-content'),workspace=section.parentElement;
   const menu=app.querySelector('.unit-menu');
@@ -26,7 +27,7 @@ window.NhePractice=(()=>{
    workspace.hidden=true;menu.hidden=false;trigger.focus();
   }
   const settings=document.createElement('section');settings.className='nhe-practice-settings';
-  settings.innerHTML='<div class="word-display-options"><h2>表示設定</h2>'+Object.entries({image:'絵',english:'英語',japanese:'日本語'}).map(([key,label])=>`<label><input type="checkbox" data-nhe-display="${key}" ${display[key]?'checked':''}> ${label}</label>`).join(' ')+'</div>'+practice.settings(true);
+  settings.innerHTML='<div class="word-display-options"><h2>表示設定</h2>'+Object.entries({image:'絵',english:'英語',japanese:'日本語'}).map(([key,label])=>`<label><input type="checkbox" data-nhe-display="${key}" ${display[key]?'checked':''}> ${label}</label>`).join(' ')+'</div>'+practice.settings();
   sidebar.querySelector('.unit-word-tools').append(settings);
   const phrases=restaurant?window.NheRestaurantPhrases?.mount({section,body:phraseEntries,items,openPractice,closePractice}):null;
   const conversation=talk({section,body:phraseEntries,openPractice,closePractice},Number(options.unit),options.book);
