@@ -5,17 +5,26 @@
   function closeDialog(){if(activeDialog){activeDialog.close();activeDialog.remove();activeDialog=null;}}
   window.addEventListener('hashchange',closeDialog);
   function mount(sidebar,{unit,groups,getSelected,apply}) {
-    const list=document.createElement('section');list.className='nhe-saved-sets';
-    sidebar.querySelector('.unit-saved-tools').prepend(list);
-    const save=document.createElement('button');save.className='secondary-button nhe-set-save';save.dataset.nheSaveSet='';save.textContent='セットを保存';
-    sidebar.querySelector('.nhe-save-status').before(save);
-    const status=document.createElement('p');status.dataset.nheSetStatus='';status.setAttribute('role','status');save.after(status);
+    const tools=sidebar.querySelector('.unit-saved-tools');
+    const buttons=document.createElement('div');buttons.className='unit-set-buttons';
+    const browse=document.createElement('button');browse.type='button';browse.className='secondary-button';
+    browse.setAttribute('aria-haspopup','dialog');
+    const save=document.createElement('button');save.type='button';save.className='secondary-button nhe-set-save';save.dataset.nheSaveSet='';save.textContent='セットを保存';
+    buttons.append(browse,save);tools.prepend(buttons);
+    const status=document.createElement('p');status.dataset.nheSetStatus='';status.setAttribute('role','status');buttons.after(status);
+    const collection=document.createElement('dialog');collection.className='nhe-set-dialog';collection.setAttribute('aria-labelledby','saved-collection-title');
+    collection.innerHTML='<div class="word-dialog-heading"><h2 id="saved-collection-title">保存したカードセット</h2><form method="dialog"><button class="secondary-button">閉じる</button></form></div><p role="alert"></p><div class="nhe-saved-sets"></div>';
+    tools.append(collection);
+    const list=collection.querySelector('.nhe-saved-sets');
     function refresh(){
       try {
         const sets=window.NheSetStore.list(unit);
-        list.innerHTML='<h2>保存したカードセット</h2>'+ (sets.length?sets.map(s=>`<div class="nhe-saved-row"><button class="side-action" data-nhe-load-set="${esc(s.id)}">${esc(s.name)}</button><div><button class="secondary-button" data-nhe-edit-set="${esc(s.id)}">確認・編集</button><button class="secondary-button" data-nhe-delete-set="${esc(s.id)}">削除</button></div></div>`).join(''):'<p>単語を選び「セットを保存」で追加できます。</p>');
-      }catch(e){list.textContent=e.message;}
+        browse.textContent='保存したカードセット（'+sets.length+'）';browse.disabled=!sets.length;
+        list.innerHTML=sets.map(s=>`<div class="nhe-saved-row"><button class="side-action" data-nhe-load-set="${esc(s.id)}">${esc(s.name)}</button><div><button class="secondary-button" data-nhe-edit-set="${esc(s.id)}">確認・編集</button><button class="secondary-button" data-nhe-delete-set="${esc(s.id)}">削除</button></div></div>`).join('');
+        if(!sets.length&&collection.open){collection.close();save.focus();}
+      } catch(e) {browse.textContent='保存したカードセット';browse.disabled=true;status.textContent=e.message;}
     }
+    browse.onclick=()=>{collection.querySelector('[role="alert"]').textContent='';refresh();if(!browse.disabled)collection.showModal();};
     function edit(set){
       const selected=new Set(set?window.CardSet.resolve(set.payload).items.map(c=>c.id):getSelected());
       if(!set&&!selected.size){status.textContent='保存する単語を選択してください。';return;}
@@ -43,10 +52,10 @@
         const id=button.dataset.nheLoadSet||button.dataset.nheEditSet||button.dataset.nheDeleteSet;
         const set=window.NheSetStore.list(unit).find(s=>s.id===id);
         if(!set)throw new Error('セットが見つかりません。画面を開き直してください。');
-        if(button.hasAttribute('data-nhe-load-set')){apply(window.CardSet.resolve(set.payload).items.map(c=>c.id));status.textContent='「'+set.name+'」を呼び出しました。';}
-        else if(button.hasAttribute('data-nhe-edit-set'))edit(set);
+        if(button.hasAttribute('data-nhe-load-set')){apply(window.CardSet.resolve(set.payload).items.map(c=>c.id));collection.close();status.textContent='「'+set.name+'」を呼び出しました。';}
+        else if(button.hasAttribute('data-nhe-edit-set')){collection.close();edit(set);}
         else if(confirm('「'+set.name+'」を削除しますか？')){window.NheSetStore.remove(unit,id);refresh();status.textContent='セットを削除しました。';}
-      }catch(e){status.textContent=e.message;}
+      }catch(e){(collection.open?collection.querySelector('[role="alert"]'):status).textContent=e.message;}
     };
     refresh();
   }

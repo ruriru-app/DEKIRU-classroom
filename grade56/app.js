@@ -143,13 +143,16 @@
       </div>
       <div class="unit-word-picker">
         <h2>使用する単語を選ぶ <small data-nhe-count></small></h2>
-        <div class="unit-word-groups">${groups.map(g => `<details class="word-group">
-          <summary><span class="group-check">
-            <input type="checkbox" aria-label="${escape(g.label)}をまとめて選択" data-nhe-group="${escape(g.id)}" ${g.cards.length ? '' : 'disabled'}>
-            <span data-nhe-group-label>${escape(g.label)}</span><span>（${g.cards.length}）</span>
-          </span></summary>
-          <div class="word-group-items">${g.cards.map(c => `<button class="word-chip" data-nhe-word="${escape(c.id)}" aria-pressed="false">${escape(c.english)}</button>`).join('') || '<p>追加の単語はありません。</p>'}</div>
-        </details>`).join('')}</div>
+        <div class="unit-word-groups">${groups.map((g,index) => `<div class="word-group">
+          <label class="group-toggle"><input type="checkbox" aria-label="${escape(g.label)}をまとめて選択" data-nhe-group="${escape(g.id)}" ${g.cards.length ? '' : 'disabled'}></label>
+          <button type="button" class="word-group-open" data-word-picker aria-haspopup="dialog" aria-controls="word-group-${index}" ${g.cards.length ? '' : 'disabled'}>
+            <span>${escape(g.label)}</span><small>${g.cards.length}語</small>
+          </button>
+          <dialog id="word-group-${index}" class="nhe-set-dialog unit-word-dialog" aria-labelledby="word-title-${index}">
+            <div class="word-dialog-heading"><h2 id="word-title-${index}">${escape(g.label)}</h2><form method="dialog"><button class="secondary-button">閉じる</button></form></div>
+            <div class="word-group-items">${g.cards.map(c => `<button type="button" class="word-chip" data-nhe-word="${escape(c.id)}" aria-pressed="false">${escape(c.english)}</button>`).join('')}</div>
+          </dialog>
+        </div>`).join('')}</div>
       </div>
     </aside>
     <section class="content-panel nhe-practice" data-nhe-practice aria-label="発音練習">
@@ -620,6 +623,8 @@
     if(copy){copyActivityUrl(copy);return;}
     const activity=event.target.closest('[data-speech-open],[data-town-open],[data-activity-open]');
     if(activity){openActivityWindow(event,activity);return;}
+    const picker=event.target.closest('[data-word-picker]');
+    if(picker){document.getElementById(picker.getAttribute('aria-controls')).showModal();return;}
     const word=event.target.closest('[data-nhe-word]');
     if(word&&vocabulary){const id=word.dataset.nheWord;vocabulary.selected.has(id)?vocabulary.selected.delete(id):vocabulary.selected.add(id);updateVocabulary();return;}
     const target=event.target.closest('[data-route]');

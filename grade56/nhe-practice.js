@@ -26,7 +26,7 @@ window.NhePractice=(()=>{
    workspace.hidden=true;menu.hidden=false;trigger.focus();
   }
   const settings=document.createElement('section');settings.className='nhe-practice-settings';
-  settings.innerHTML='<h2>表示設定</h2>'+Object.entries({image:'絵',english:'英語',japanese:'日本語'}).map(([key,label])=>`<label><input type="checkbox" data-nhe-display="${key}" ${display[key]?'checked':''}> ${label}</label>`).join(' ')+practice.settings(true);
+  settings.innerHTML='<div class="word-display-options"><h2>表示設定</h2>'+Object.entries({image:'絵',english:'英語',japanese:'日本語'}).map(([key,label])=>`<label><input type="checkbox" data-nhe-display="${key}" ${display[key]?'checked':''}> ${label}</label>`).join(' ')+'</div>'+practice.settings(true);
   sidebar.querySelector('.unit-word-tools').append(settings);
   const phrases=restaurant?window.NheRestaurantPhrases?.mount({section,body:phraseEntries,items,openPractice,closePractice}):null;
   const conversation=talk({section,body:phraseEntries,openPractice,closePractice},Number(options.unit),options.book);
