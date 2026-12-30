@@ -1,8 +1,6 @@
 @font-face { font-family:'DEKIRU Andika'; src:url('assets/Andika-Regular.ttf') format('truetype'); font-display:swap; }
 body {font-family:'DEKIRU Andika','Yu Gothic',sans-serif;}
 .nhe-content [hidden],.nhe-sidebar [hidden]{display:none!important}
-.nhe-content:has(.nhe-practice:not([hidden])){padding:0;overflow:hidden}
-.app-main:has(.nhe-practice:not([hidden])){padding-top:12px;padding-bottom:12px}
 .nhe-practice-settings{border-top:1px solid #e3ddd7;margin-top:16px;padding-top:10px}
 .nhe-practice-settings>label{font-size:14px;white-space:nowrap}
 /* Reserve space for complete English phrases and optional Japanese labels. */
@@ -411,53 +409,45 @@ body:has(.unit-grid, .activity-folders, .unit-page) {
 .unit-panel .feature-tile strong { font-size: 1.12rem; }
 .unit-panel .feature-tile p { margin-top: 6px; }
 .unit-phrase-example { display: grid; margin-top: 8px; color: #554e48; line-height: 1.45; }
-.unit-panel .nhe-sidebar {
+/* Keep the settings and cards independently scrollable inside the Words folder. */
+#unit-words {
   display: grid;
-  grid-template-columns: minmax(185px, .9fr) minmax(0, 2.8fr);
-  align-items: start;
-  gap: clamp(18px, 2.6vw, 40px);
+  grid-template-columns: clamp(215px, 20vw, 300px) minmax(0, 1fr);
+  padding: var(--folder-band);
+  height: max(21rem, calc(100dvh - var(--home-header-height, 92px) - 112px));
+}
+#unit-words .nhe-sidebar {
+  min-height: 0;
   max-height: none;
-  padding: 0;
+  padding: clamp(14px, 1.3vw, 22px);
   border: 0;
-  border-radius: 0;
-  background: transparent;
-  overflow: visible;
+  border-inline-end: 1px solid #e3ddd7;
+  border-radius: 12px 0 0 12px;
+  scrollbar-gutter: stable;
 }
-.unit-panel .unit-word-tools { border-inline-end: 1px solid #e3ddd7; padding-inline-end: clamp(14px, 2vw, 30px); }
-.unit-practice-entry {
-  width: 100%;
-  min-height: 46px;
-  border: 1px solid var(--folder-edge);
-  border-radius: 12px;
-  background: var(--folder-face);
-  color: #513b24;
-  font-weight: 700;
-  cursor: pointer;
+#unit-words .nhe-sidebar h2 { margin: 0 0 10px; font-size: 1rem; line-height: 1.45; }
+#unit-words .nhe-practice {
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0 12px 12px 0;
+  box-shadow: none;
 }
-.unit-practice-entry:hover { background: #ffd18a; }
-.unit-saved-tools { margin-top: 16px; }
+#unit-words .nhe-practice:is(:fullscreen,.fullscreen-content) { height: 100dvh; border-radius: 0; }
+#unit-words .feature-heading { margin-bottom: 8px; }
+#unit-words .feature-heading h2 { margin: 0; font-size: 20px; }
+#unit-words .practice-scroll { overscroll-behavior: contain; }
+.word-settings-toggle, .nhe-workspace .nhe-practice-settings { display: none; }
+.unit-saved-tools { margin: 0 0 16px; }
 .unit-saved-tools .nhe-saved-sets { border: 0; margin: 0; padding: 0; }
 .unit-saved-tools h2, .unit-word-picker h2 { margin: 0 0 10px; }
 .unit-saved-tools p { margin: 6px 0 0; }
 .unit-saved-tools p:empty { margin: 0; }
 .unit-saved-tools .nhe-set-save { min-height: 42px; margin-top: 10px; }
-.unit-panel .unit-word-groups {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  align-items: start;
-  gap: 8px;
-}
-.unit-word-picker { container-type: inline-size; }
-@container (min-width: 820px) {
-  .unit-panel .unit-word-groups { grid-template-columns: repeat(4, minmax(0,1fr)); }
-}
-@container (max-width: 420px) {
-  .unit-panel .unit-word-groups { grid-template-columns: minmax(0,1fr); }
-}
-.unit-panel .word-group { margin: 0; padding: 0; background: white; }
-.unit-panel .word-group summary { padding: 11px 9px; }
-.unit-panel .word-group .group-check { display: inline; }
-.unit-panel .word-group input { vertical-align: middle; margin-inline-end: 5px; }
+#unit-words .word-group { padding: 0; background: white; }
+#unit-words .word-group summary { padding: 12px 9px; }
+#unit-words .group-check { display: inline; }
+#unit-words .group-check input { vertical-align: middle; margin-inline-end: 5px; }
 .unit-menu-island {
   display: block;
   width: clamp(130px, 18vw, 280px);
@@ -468,15 +458,23 @@ body:has(.unit-grid, .activity-folders, .unit-page) {
   pointer-events: none;
 }
 .nhe-workspace:not(:has(> .nhe-sidebar)) { grid-template-columns: minmax(0, 1fr); }
-.nhe-workspace .unit-practice-entry { display: none; }
 .nhe-workspace .unit-saved-tools { margin: 0 0 18px; }
 @media(max-width: 900px) {
   .unit-menu .activity-folder-bar { align-items: stretch; flex-direction: column; gap: 8px; }
   .unit-menu .page-heading { padding-bottom: 0; }
 }
 @media(max-width: 720px) {
-  .unit-panel .nhe-sidebar { grid-template-columns: 1fr; }
-  .unit-panel .unit-word-tools { padding: 0 0 16px; border: 0; border-bottom: 1px solid #e3ddd7; }
+  #unit-words { grid-template-columns: minmax(0, 1fr); height: auto; }
+  #unit-words .nhe-practice { height: max(18rem, calc(100dvh - 248px)); border-radius: 0 0 12px 12px; }
+  #unit-words .nhe-sidebar { max-height: 50dvh; border: 0; border-bottom: 1px solid #e3ddd7; border-radius: 0; }
+  .word-settings-toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px; min-height: 44px; font-weight: 700; cursor: pointer;
+    background: #fff8eb; border: 0; border-bottom: 1px solid #e3ddd7; border-radius: 12px 12px 0 0;
+  }
+  .word-settings-toggle::after { content: "▾"; }
+  .word-settings-toggle[aria-expanded="true"]::after { content: "▴"; }
+  .word-settings-toggle[aria-expanded="false"] ~ .nhe-sidebar { display: none; }
   .unit-menu .activity-folder-bar { padding-inline: 4px; }
   .unit-menu .activity-tabs { width: 100%; gap: 2px; }
   .unit-menu .activity-tabs button { flex: 1 1 auto; padding-inline: 3px; line-height: 1.16; font-size: clamp(.875rem, 3.4vw, 1rem); }

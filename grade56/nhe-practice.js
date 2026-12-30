@@ -4,46 +4,70 @@ window.NhePractice=(()=>{
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function mount(app,items,options={}){
   const practice=CardPractice.create(),display={image:true,english:true,japanese:false};
+  practice.configure('layout','3');
   const section=app.querySelector('.nhe-content'),workspace=section.parentElement;
-  const menu=app.querySelector('.unit-menu'),heading=menu.querySelector('.page-heading');
+  const menu=app.querySelector('.unit-menu');
   const wordPanel=menu.querySelector('#unit-words'),sidebar=wordPanel.querySelector('.nhe-sidebar');
-  const entry=sidebar.querySelector('[data-word-practice]');
+  const panel=wordPanel.querySelector('[data-nhe-practice]');
+  const scroll=panel.querySelector('.practice-scroll'),count=panel.querySelector('[data-practice-count]');
+  const toggle=wordPanel.querySelector('.word-settings-toggle');
   const phraseEntries=menu.querySelector('.unit-phrase-entries');
   const restaurant=options.book==='nh5'&&Number(options.unit)===6;
 
-  // Use the same picker and saved sets on the menu and during card practice.
-  function openPractice(panel, withPicker) {
+  // The restaurant activity shares the Unit's current vocabulary selection.
+  function openPractice(view,withPicker) {
    if(withPicker)workspace.prepend(sidebar);
-   menu.hidden=true;workspace.hidden=false;panel.hidden=false;
+   menu.hidden=true;workspace.hidden=false;view.hidden=false;
   }
-  function closePractice(panel, trigger) {
-   if(panel.hidden)return;
-   panel.hidden=true;wordPanel.append(sidebar);
+  function closePractice(view,trigger) {
+   if(view.hidden)return;
+   view.hidden=true;
+   if(workspace.contains(sidebar))wordPanel.insertBefore(sidebar,panel);
    workspace.hidden=true;menu.hidden=false;trigger.focus();
   }
-  const settings=document.createElement('section');settings.className='nhe-practice-settings';settings.hidden=true;
+  const settings=document.createElement('section');settings.className='nhe-practice-settings';
   settings.innerHTML='<h2>表示設定</h2>'+Object.entries({image:'絵',english:'英語',japanese:'日本語'}).map(([key,label])=>`<label><input type="checkbox" data-nhe-display="${key}" ${display[key]?'checked':''}> ${label}</label>`).join(' ')+practice.settings(true);
   sidebar.querySelector('.unit-word-tools').append(settings);
-  const panel=document.createElement('section');panel.className='content-panel nhe-practice';panel.dataset.nhePractice='';panel.hidden=true;section.append(panel);
-  let active=false;
   const phrases=restaurant?window.NheRestaurantPhrases?.mount({section,body:phraseEntries,items,openPractice,closePractice}):null;
   const conversation=talk({section,body:phraseEntries,openPractice,closePractice},Number(options.unit),options.book);
+  let needsRender=true;
+
+  function cardButton(card){
+   const past=options.book==='nh6'&&card.category==='past_actions'&&GradeSixPast[card.english];
+   const source=CardSet.source(past?DEKIRU_DATA.cards.find(c=>c.english===past&&c.category.startsWith('actions_'))||card:card);
+   return `<button type="button" class="practice-card ${display.image?'':'no-picture'}" data-speak="${escape(card.speech||card.english)}" aria-label="${escape(card.english)}を発音">
+     ${display.image?`<span class="practice-art">${source?`<img class="${past?'talk-image-sepia':''}" src="${escape(source)}" alt="" loading="lazy" decoding="async">`:'<span>No image</span>'}</span>`:''}
+     <span class="practice-label">${display.english?`<strong>${escape(card.english)}</strong>`:''}${display.japanese?`<small>${escape(card.japanese)}</small>`:''}</span>
+   </button>`;
+  }
+  function renderCards(){
+   if(wordPanel.hidden||!needsRender)return;
+   const chosen=practice.arrange(items());
+   count.textContent='使用 '+chosen.length+'語';
+   scroll.innerHTML=chosen.length
+    ? `<div class="practice-grid" data-layout="${practice.layout}">${chosen.map(cardButton).join('')}</div>`
+    : '<p>「使用する単語を選ぶ」で練習する単語を選んでください。</p>';
+   needsRender=false;
+   CardPractice.fitLabels(panel);
+  }
   function refresh(){
    phrases?.refresh();
-   if(!active)return;
-   const chosen=practice.arrange(items());
-   panel.innerHTML=`<div class="feature-heading"><button class="back-button" aria-label="Unitメニューへ戻る" data-practice-back>◀</button><div><p>${escape(heading.querySelector('.eyebrow').textContent)}</p><h1>発音練習</h1></div><div class="feature-toolbar">使用 ${chosen.length}語 <button class="fullscreen-button" aria-label="全画面表示" data-practice-fullscreen>⛶</button></div></div><div class="feature-view"><div class="practice-scroll">${chosen.length?`<div class="practice-grid" data-layout="${practice.layout}">${chosen.map(c=>{
-    const past=options.book==='nh6'&&c.category==='past_actions'&&GradeSixPast[c.english];
-    const source=CardSet.source(past?DEKIRU_DATA.cards.find(x=>x.english===past&&x.category.startsWith('actions_'))||c:c);
-    return `<button class="practice-card ${display.image?'':'no-picture'}" data-speak="${escape(c.speech||c.english)}" aria-label="${escape(c.english)}を発音">${display.image?`<div class="practice-art">${source?`<img class="${past?'talk-image-sepia':''}" src="${escape(source)}" alt="">`:'<span>No image</span>'}</div>`:''}<div class="practice-label">${display.english?`<strong>${escape(c.english)}</strong>`:''}${display.japanese?`<small>${escape(c.japanese)}</small>`:''}</div></button>`;
-   }).join('')}</div>`:'<p>「使用する単語を選ぶ」で練習する単語を選んでください。</p>'}</div></div>`;
-   CardPractice.fitLabels(app);
+   needsRender=true;
+   renderCards();
+  }
+  function tabChanged(){
+   if(wordPanel.hidden)window.speechSynthesis?.cancel();
+   else renderCards();
   }
   function close(){
+   conversation?.close();phrases?.close();
    if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});
-   window.speechSynthesis?.cancel();active=false;panel.classList.remove('fullscreen-content');panel.replaceChildren();settings.hidden=true;closePractice(panel,entry);CardPractice.fitLabels(app);
+   window.speechSynthesis?.cancel();
+   scroll.replaceChildren();CardPractice.fitLabels(panel);
   }
-  entry.addEventListener('click',()=>{active=true;openPractice(panel,true);settings.hidden=false;refresh();panel.querySelector('[data-practice-back]').focus();});
+  toggle.addEventListener('click',()=>{
+   toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+  });
   settings.addEventListener('change',event=>{
    const el=event.target;
    if(el.dataset.practiceSetting)practice.configure(el.dataset.practiceSetting,el.value);
@@ -51,7 +75,6 @@ window.NhePractice=(()=>{
    refresh();
   });
   panel.addEventListener('click',async event=>{
-   if(event.target.closest('[data-practice-back]')){close();return;}
    if(event.target.closest('[data-practice-fullscreen]')){
     if(panel.classList.contains('fullscreen-content'))panel.classList.remove('fullscreen-content');
     else try{if(document.fullscreenElement===panel)await document.exitFullscreen();else await panel.requestFullscreen();}catch{panel.classList.add('fullscreen-content');}
@@ -61,7 +84,8 @@ window.NhePractice=(()=>{
    if(card&&window.speechSynthesis){speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(card.dataset.speak);utterance.lang='en-US';utterance.rate=0.78;speechSynthesis.speak(utterance);}
   });
   panel.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.classList.contains('fullscreen-content'))panel.classList.remove('fullscreen-content');});
-  return {refresh,close:()=>{conversation?.close();phrases?.close();close();}};
+  renderCards();
+  return {refresh,tabChanged,close};
  }
 function talk({section,body,openPractice,closePractice},unit,book){
  const model=book==='nh6'?GradeSixTalk(unit):unit===7?null:GradeFiveTalk(unit);

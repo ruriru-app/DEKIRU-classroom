@@ -136,9 +136,9 @@
   ];
 
   function wordPicker(groups, storageError) {
-    return `<div class="nhe-sidebar">
+    return `<button type="button" class="word-settings-toggle" aria-expanded="false" aria-controls="unit-word-settings">カードセット・練習設定</button>
+    <aside class="nhe-sidebar" id="unit-word-settings" aria-label="カードセット・練習設定">
       <div class="unit-word-tools">
-        <button type="button" class="unit-practice-entry" data-word-practice>発音練習</button>
         <div class="unit-saved-tools"><p class="nhe-save-status" role="status">${storageError ? '保存状態を読み込めませんでした。' : ''}</p></div>
       </div>
       <div class="unit-word-picker">
@@ -151,7 +151,16 @@
           <div class="word-group-items">${g.cards.map(c => `<button class="word-chip" data-nhe-word="${escape(c.id)}" aria-pressed="false">${escape(c.english)}</button>`).join('') || '<p>追加の単語はありません。</p>'}</div>
         </details>`).join('')}</div>
       </div>
-    </div>`;
+    </aside>
+    <section class="content-panel nhe-practice" data-nhe-practice aria-label="発音練習">
+      <div class="feature-heading">
+        <h2>発音練習</h2>
+        <div class="feature-toolbar"><span data-practice-count></span>
+          <button type="button" class="fullscreen-button" aria-label="全画面表示" data-practice-fullscreen>⛶</button>
+        </div>
+      </div>
+      <div class="feature-view"><div class="practice-scroll"></div></div>
+    </section>`;
   }
 
   function renderUnit(key,book,unit,requestedTab) {
@@ -203,7 +212,10 @@
       </div>
       <div class="nhe-workspace" hidden><div class="nhe-content"></div></div>
     </div>`;
-    bindFolderTabs(id => history.replaceState(null, '', '#/unit/' + key + '/' + unit + '/' + id));
+    bindFolderTabs(id => {
+      history.replaceState(null, '', '#/unit/' + key + '/' + unit + '/' + id);
+      pronunciation.tabChanged();
+    });
     renderUnitMakeSentences(key,unit);
     updateVocabulary(false);
     window.NheSavedSets.mount(app.querySelector('.nhe-sidebar'),{
@@ -509,13 +521,13 @@
   function bindFolderTabs(onSelect) {
     const tabs = Array.from(app.querySelectorAll('.activity-tabs [role="tab"]'));
     function selectTab(selectedTab) {
-      onSelect(selectedTab.dataset.folder);
       for (const tab of tabs) {
         const active = tab === selectedTab;
         tab.setAttribute('aria-selected', String(active));
         tab.tabIndex = active ? 0 : -1;
         document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
       }
+      onSelect(selectedTab.dataset.folder);
     }
     tabs.forEach((tab, index) => {
       tab.addEventListener('click', () => selectTab(tab));

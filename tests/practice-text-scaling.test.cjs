@@ -6,9 +6,16 @@ async function withPractice(kind,run){
   const p=t.page;await p.goto(t.base+(kind==='nhe'?t.senior+'/index.html#/unit/nh6/6':t.grade+'/index.html#/unit/lt1/4'));
   if(kind==='nhe'){
    await p.locator('[data-nhe-group="living_things:plus"]').check();
-   await p.getByRole('tab',{name:'Words',exact:true}).click();await p.getByRole('button',{name:'発音練習',exact:true}).click();
+   assert.equal(await p.locator('[data-practice-setting="layout"]').inputValue(),'3');
+   await p.locator('.practice-card').first().waitFor();
   }else{await p.locator('summary').filter({hasText:'Words & Phrases'}).click();await p.locator('[data-feature="pronunciation"]').click();}
-  await p.evaluate(()=>document.fonts.ready);await p.waitForFunction(()=>[...document.querySelectorAll('.practice-card img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:45000});await run(t);assert.deepEqual(errors,[],'No browser script errors');
+  await p.evaluate(()=>document.fonts.ready);
+  await p.waitForFunction(()=>[...document.querySelectorAll('.practice-card img')].every(image=>{
+   const bounds=image.getBoundingClientRect();
+   if(image.loading==='lazy'&&(bounds.top>=innerHeight||bounds.bottom<=0))return true;
+   return image.complete&&image.naturalWidth>0;
+  }),null,{timeout:45000});
+  await run(t);assert.deepEqual(errors,[],'No browser script errors');
  }finally{await t.close();}
 }
 async function settle(p){await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));}
@@ -16,7 +23,7 @@ async function choose(p,layout){await p.locator('[data-practice-setting="layout"
 async function shortWord(p,word){return p.locator('.practice-card').filter({has:p.locator('strong',{hasText:new RegExp('^'+word+'$')})}).locator('.practice-label').evaluate(l=>({font:parseFloat(getComputedStyle(l).fontSize),width:l.parentElement.clientWidth}));}
 for(const kind of ['nhe','lt']){
  test(kind+' short word text scales with enlarged 5/3/1-card pictures, retaining the overview',async()=>withPractice(kind,async({page:p})=>{
-  const word=kind==='nhe'?'desert':'white';const overview=await shortWord(p,word);
+  const word=kind==='nhe'?'desert':'white';await choose(p,'list');const overview=await shortWord(p,word);
   for(const layout of ['5','3','1']){
    await choose(p,layout);const s=await shortWord(p,word);
    assert.ok(s.font/s.width>=.13,JSON.stringify({kind,layout,...s})+' text must use the enlarged card width');
