@@ -208,7 +208,13 @@
     } catch {}
     const contents = {
       words: wordPicker(categories, storageError),
-      phrases: '<div class="feature-grid unit-phrase-entries"></div>',
+      phrases: `<aside class="phrase-sidebar" aria-label="練習項目">
+        <h2>文で話そう</h2>
+        <button type="button" class="phrase-topic-toggle" aria-controls="phrase-topics" aria-expanded="false">練習を選ぶ</button>
+        <div class="phrase-topics" id="phrase-topics"></div>
+        <div class="unit-phrase-entries"></div>
+      </aside>
+      <section class="travel7" aria-label="選んだ会話の練習"></section>`,
       sentences: '<p class="activity-hint">教材は準備中です。</p>',
       activities: tiles ? '<div class="feature-grid">' + tiles + '</div>' : '<p class="activity-hint">このUnitの活動は準備中です。</p>'
     };

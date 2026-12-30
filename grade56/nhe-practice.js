@@ -11,7 +11,8 @@ window.NhePractice=(()=>{
   const panel=wordPanel.querySelector('[data-nhe-practice]');
   const scroll=panel.querySelector('.practice-scroll'),count=panel.querySelector('[data-practice-count]');
   const toggle=wordPanel.querySelector('.word-settings-toggle');
-  const phraseEntries=menu.querySelector('.unit-phrase-entries');
+  const phrasePanel=menu.querySelector('#unit-phrases');
+  const phraseEntries=phrasePanel.querySelector('.unit-phrase-entries');
   const restaurant=options.book==='nh5'&&Number(options.unit)===6;
 
   const picker = sidebar.querySelector('.unit-word-picker');
@@ -26,6 +27,7 @@ window.NhePractice=(()=>{
 
   // The restaurant activity shares the Unit's current vocabulary selection.
   function openPractice(view,withPicker) {
+   conversation.setVisible(false);
    if(withPicker)workspace.prepend(sidebar);
    menu.hidden=true;workspace.hidden=false;view.hidden=false;
   }
@@ -34,13 +36,15 @@ window.NhePractice=(()=>{
    view.hidden=true;
    if(workspace.contains(sidebar))wordPanel.insertBefore(sidebar,panel);
    workspace.hidden=true;menu.hidden=false;trigger.focus();
+   if(!phrasePanel.hidden)conversation.setVisible(true);
    fitPicker();
   }
   const settings=document.createElement('section');settings.className='nhe-practice-settings';
   settings.innerHTML='<div class="word-display-options"><h2>表示設定</h2>'+Object.entries({image:'絵',english:'英語',japanese:'日本語'}).map(([key,label])=>`<label><input type="checkbox" data-nhe-display="${key}" ${display[key]?'checked':''}> ${label}</label>`).join(' ')+'</div>'+practice.settings();
   sidebar.querySelector('.unit-word-tools').append(settings);
   const phrases=restaurant?window.NheRestaurantPhrases?.mount({section,body:phraseEntries,items,openPractice,closePractice}):null;
-  const conversation=talk({section,body:phraseEntries,openPractice,closePractice},Number(options.unit),options.book);
+  const conversation=talk(phrasePanel,Number(options.unit),options.book);
+  conversation.setVisible(!phrasePanel.hidden);
   let needsRender=true;
 
   function cardButton(card){
@@ -67,6 +71,7 @@ window.NhePractice=(()=>{
    renderCards();
   }
   function tabChanged(){
+   conversation.setVisible(!phrasePanel.hidden);
    if(wordPanel.hidden)window.speechSynthesis?.cancel();
    else { fitPicker(); renderCards(); }
   }
@@ -77,7 +82,7 @@ window.NhePractice=(()=>{
   function close(){
    statusObserver.disconnect();
    window.removeEventListener('resize', fitPicker);
-   conversation?.close();phrases?.close();
+   phrases?.close();conversation.close();
    if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});
    window.speechSynthesis?.cancel();
    scroll.replaceChildren();CardPractice.fitLabels(panel);
@@ -106,7 +111,7 @@ window.NhePractice=(()=>{
   renderCards();
   return {refresh,tabChanged,close};
  }
-function talk({section,body,openPractice,closePractice},unit,book){
+function talk(folder,unit,book){
  const model=book==='nh6'?GradeSixTalk(unit):unit===7?null:GradeFiveTalk(unit);
  const places=[
  ['Shiga','滋賀','Lake Biwa','lake','in'],['Aichi','愛知','Nagoya','city','in'],['Gifu','岐阜','Takayama','mountain','in'],['Kyoto','京都','Arashiyama','forest','in'],['Osaka','大阪','Osaka Castle','castle','at'],['Hokkaido','北海道','Sapporo','city','in'],['Okinawa','沖縄','Ishigaki Island','island','on'],['Tokyo','東京','Ueno Park','park','in'],['Nara','奈良','Nara Park','park','in'],['Kanagawa','神奈川','Yokohama','city','in']
@@ -121,20 +126,47 @@ function talk({section,body,openPractice,closePractice},unit,book){
  const art=new Map();
  for(const c of DEKIRU_DATA.cards)if(!art.has(c.english)&&c.image)art.set(c.english,CardSet.source(c));
  art.set('What','../grade34/assets/cards/lets_try/what.png');
- let destination=0,index=-1,kind='',sound=true,split=false,rate=.75,cards,observer;
+ let destination=0,index=0,kind='',sound=true,split=false,rate=.75,cards,observer;
  const chosen=['go fishing','eat lunch'],feelings=['exciting','colorful'];
  let season='fall';
- const entry=document.createElement('button');entry.className='feature-tile';entry.setAttribute('aria-label','文で話そう');
- const example=lines(0).slice(0,2).map((row,i)=>{
-  const end=model?model.lessons[0].rows[i].at(-1):i===0?'?':'.';
-  return '<span lang="en">'+escape(row.map(t=>t.word).join(' ')+end)+'</span>';
- }).join('');
- entry.innerHTML='<strong>文で話そう</strong><span class="unit-phrase-example">'+example+'</span>';
- body.append(entry);
- const panel=document.createElement('section');panel.className='travel7';panel.hidden=true;section.append(panel);
+ const panel=folder.querySelector('.travel7');
+ const topicList=folder.querySelector('.phrase-topics');
+ const topicToggle=folder.querySelector('.phrase-topic-toggle');
+ let visible=false;
  const audio=SentenceAudio.create({root:panel,getRate:()=>rate,getEnabled:()=>sound,onError:m=>{const s=panel.querySelector('[role=status]');if(s)s.textContent=m}});
- function clear(){audio.stop();observer?.disconnect();cards?.dispose()}
- function close(){if(panel.hidden)return;clear();panel.innerHTML='';closePractice(panel,entry)}
+ const topics=titles.map((title,i)=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='phrase-topic';button.setAttribute('aria-controls','phrase-practice');
+  button.innerHTML='<strong>'+escape((i+1)+'　'+title)+'</strong><span class="phrase-example" lang="en"></span>';
+  button.onclick=()=>{
+   show(i);
+   if(topicToggle.offsetWidth){topicToggle.setAttribute('aria-expanded','false');topicToggle.focus();}
+  };
+  topicList.append(button);
+  return button;
+ });
+ panel.id='phrase-practice';
+ topicToggle.onclick=()=>topicToggle.setAttribute('aria-expanded',String(topicToggle.getAttribute('aria-expanded')!=='true'));
+ function updateTopics(){
+  topics.forEach((button,i)=>{
+   button.setAttribute('aria-pressed',String(i===index));
+   const example=lines(i).slice(0,2).map((words,j)=>{
+    const punctuation=model?model.lessons[i].rows[j].at(-1):(j?'.':'?');
+    return '<span>'+escape(words.map(w=>w.word).join(' ')+punctuation)+'</span>';
+   }).join('');
+   button.querySelector('.phrase-example').innerHTML=example;
+  });
+ }
+ function clear(){observer?.disconnect();cards?.dispose();audio.stop();}
+ function setVisible(next){
+  if(visible===next)return;
+  visible=next;
+  if(visible){show(index);return;}
+  clear();panel.classList.remove('wide');
+  if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});
+  panel.replaceChildren();topicToggle.setAttribute('aria-expanded','false');
+ }
+ function close(){setVisible(false);audio.dispose();}
  function token(word,role='neutral',selectionKey='',pic=word,symbol=symbols[pic]){
   return {word,role,selectionKey,image:symbols[pic]&&pic!=="city"&&pic!=="park"&&pic!=="castle"?null:art.get(pic),symbol:symbol||'•'};
  }
@@ -166,7 +198,7 @@ function talk({section,body,openPractice,closePractice},unit,book){
   tray.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
    const i=+b.dataset.pick,w=list[i],rail=b.parentElement,x=rail.scrollLeft;
    if(model)model.pick(kind,w);else if(kind==='place'){destination=i;}else if(kind==='action')chosen[index-2]=w;else if(kind==='season')season=w;else feelings[index===4?1:0]=w;
-   renderRows();tray.querySelectorAll('[data-pick]').forEach(el=>el.setAttribute('aria-pressed',el===b));rail.scrollLeft=x;if(w!=="なし")audio.speak(model?model.voice(w):w,b);
+   renderRows();updateTopics();tray.querySelectorAll('[data-pick]').forEach(el=>el.setAttribute('aria-pressed',el===b));rail.scrollLeft=x;if(w!=="なし")audio.speak(model?model.voice(w):w,b);
   });
   const active=tray.querySelector('.rail [aria-pressed=true]');if(active)active.parentElement.scrollLeft=active.offsetLeft-20;
  }
@@ -180,36 +212,49 @@ function talk({section,body,openPractice,closePractice},unit,book){
   cards.bind(stage);mark();layout();
  }
  function layout(){
-  const board=panel.querySelector('.board');if(!board)return;
+  const board=panel.querySelector('.board');if(!visible||!board?.firstElementChild)return;
   const pair=board.firstElementChild;
   pair.classList.toggle('stack',board.clientWidth<1350||index!==0||!!model);
   cards.fit(board);
  }
- function show(n=-1){
-  clear();index=n;
-  const back='<button class="return" aria-label="戻る">◀</button>';
-  if(n<0){
-   panel.innerHTML='<div class="tbar">'+back+'<h2>文で話そう</h2></div><div class="choices">'+titles.map((title,i)=>`<button><strong>${i+1}　${title}</strong>${lines(i).slice(0,2).map((r,j)=>'<span>'+r.map(x=>x.word).join(' ')+(model?model.lessons[i].rows[j].at(-1):(j?'.':'?'))+'</span>').join('')}</button>`).join('')+'</div>';
-   panel.querySelectorAll('.choices button').forEach((b,i)=>b.onclick=()=>show(i));
-  }else{
-   kind=categories[n][0];
-   panel.innerHTML=`<div class="tbar">${back}${['subject','negative','verb','adjective','object','place','time'].map((r,i)=>'<b class="role-'+r+'">'+['だれが','打ち消し','何する','どんな','だれを・何を','どこ','いつ'][i]+'</b>').join('')}<div class="controls"><button aria-label="音声" aria-pressed="${sound}">🔊</button><button aria-label="一語ずつ読む" aria-pressed="${split}">１語ずつ</button><select aria-label="速さ"><option value=".55">とてもゆっくり</option><option value=".75">ゆっくり</option><option value="1">ふつう</option></select></div></div>
-   <div class="sub"><button data-prev>◀</button><strong>${n+1}　${titles[n]}</strong><button data-next>▶</button><span role="status">下のカードで入れ替え</span><button data-full>全画面</button></div>
-   <div class="board"></div><div class="tray"></div>`;
-   const [mute,segments]=panel.querySelectorAll('.controls button'),speed=panel.querySelector('select');
-   speed.value=String(rate).replace(/^0\./,'.');speed.onchange=()=>rate=+speed.value;
-   mute.onclick=()=>{sound=!sound;audio.stop();mute.setAttribute('aria-pressed',sound)};
-   segments.onclick=()=>{split=!split;segments.setAttribute('aria-pressed',split)};
-   panel.querySelector('[data-prev]').onclick=()=>show((index+titles.length-1)%titles.length);
-   panel.querySelector('[data-next]').onclick=()=>show((index+1)%titles.length);
-   panel.querySelector('[data-full]').onclick=async()=>{if(document.fullscreenElement===panel)await document.exitFullscreen();else if(panel.classList.contains('wide'))panel.classList.remove('wide');else try{await panel.requestFullscreen()}catch{panel.classList.add('wide')}};
-   cards=SentenceCards.create({root:panel,resolveImage:t=>t.image,iconUrl:'../grade34/assets/ui/originals/読み上げボタン.svg',audio:{speak:audio.speak,sentence:(text,parts,b)=>audio.sentence(text,parts,b,split)},onSelect:select,contractions:{"it's":['It','is'],"don't":['do','not'],"can't":['can','not'],"i'm":['I','am'],"i'd":['I','would'],"what's":['What','is'],"let's":['let','us']},onLayout:layout});
-   renderRows();choices();observer=new ResizeObserver(layout);observer.observe(panel.querySelector('.board'));
-  }
-  panel.querySelector('.return').onclick=()=>{if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});panel.classList.remove('wide');if(n<0)close();else show()};
+ function syncFullscreenButton(){
+  const full=panel.querySelector('[data-full]');
+  if(!full)return;
+  const on=document.fullscreenElement===panel||panel.classList.contains('wide');
+  full.setAttribute('aria-pressed',String(on));
+  full.textContent=on?'全画面を終了':'全画面';
  }
- entry.onclick=()=>{openPractice(panel,false);show();panel.querySelector('.return').focus()};
- return {close,refresh(){}};
+ async function toggleFullscreen(){
+  if(document.fullscreenElement===panel)await document.exitFullscreen();
+  else if(panel.classList.contains('wide'))panel.classList.remove('wide');
+  else try{await panel.requestFullscreen();}catch{panel.classList.add('wide');}
+  syncFullscreenButton();
+ }
+ function show(n){
+  const refocus=panel.querySelector('[data-prev]:focus')?'[data-prev]':panel.querySelector('[data-next]:focus')?'[data-next]':null;
+  clear();index=n;kind=categories[n][0];updateTopics();
+  panel.innerHTML=`<div class="sub"><h2>${n+1}　${escape(titles[n])}</h2><div class="lesson-nav">
+    <button type="button" data-prev aria-label="前の練習">◀</button><button type="button" data-next aria-label="次の練習">▶</button>
+    <button type="button" data-full>全画面</button></div></div>
+   <div class="tbar"><div class="role-key">${['subject','negative','verb','adjective','object','place','time'].map((r,i)=>'<b class="role-'+r+'">'+['だれが','打ち消し','何する','どんな','だれを・何を','どこ','いつ'][i]+'</b>').join('')}</div><div class="controls"><button aria-label="音声" aria-pressed="${sound}">🔊</button><button aria-label="一語ずつ読む" aria-pressed="${split}">１語ずつ</button><select aria-label="速さ"><option value=".55">とてもゆっくり</option><option value=".75">ゆっくり</option><option value="1">ふつう</option></select></div></div>
+   <div class="board"></div><div class="tray"></div><span class="phrase-status" role="status"></span>`;
+  const [mute,segments]=panel.querySelectorAll('.controls button'),speed=panel.querySelector('select');
+  speed.value=String(rate).replace(/^0\./,'.');speed.onchange=()=>rate=+speed.value;
+  mute.onclick=()=>{sound=!sound;audio.stop();mute.setAttribute('aria-pressed',sound)};
+  segments.onclick=()=>{split=!split;segments.setAttribute('aria-pressed',split)};
+  panel.querySelector('[data-prev]').onclick=()=>show((index+titles.length-1)%titles.length);
+  panel.querySelector('[data-next]').onclick=()=>show((index+1)%titles.length);
+  panel.querySelector('[data-full]').onclick=toggleFullscreen;
+  syncFullscreenButton();
+  cards=SentenceCards.create({root:panel,resolveImage:t=>t.image,iconUrl:'../grade34/assets/ui/originals/読み上げボタン.svg',audio:{speak:audio.speak,sentence:(text,parts,b)=>audio.sentence(text,parts,b,split)},onSelect:select,contractions:{"it's":['It','is'],"don't":['do','not'],"can't":['can','not'],"i'm":['I','am'],"i'd":['I','would'],"what's":['What','is'],"let's":['let','us']},onLayout:layout});
+  renderRows();choices();observer=new ResizeObserver(layout);observer.observe(panel.querySelector('.board'));
+  if(refocus)panel.querySelector(refocus).focus({preventScroll:true});
+ }
+ panel.addEventListener('fullscreenchange',syncFullscreenButton);
+ panel.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&panel.classList.contains('wide')){panel.classList.remove('wide');syncFullscreenButton();}
+ });
+ return {setVisible,close};
 }
  return {mount};
 })();
