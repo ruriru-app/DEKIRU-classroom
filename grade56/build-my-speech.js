@@ -105,11 +105,21 @@ window.SpeechEditor=(()=>{
   }
   function fullscreenchange(){expanded(document.fullscreenElement===root);}
   function keydown(e){if(e.key!=='Escape')return;if(zoomOpen){zoomOpen=false;syncZoom();root.querySelector('[data-zoom-toggle]').focus();}if(root.classList.contains('speech-expanded')){expanded(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}}
+  // A hidden Unit tile keeps its draft, but stops reading aloud until the teacher returns.
+  const frame = window.frameElement;
+  const frameObserver = frame?.matches('.speech-editor-frame') ? new ResizeObserver(([entry]) => {
+   if (entry.contentRect.width === 0) audio.stop();
+   else fit();
+  }) : null;
+  if (frameObserver) {
+   root.classList.add('speech-in-unit');
+   frameObserver.observe(frame);
+  }
   function pause(){audio.stop();cards?.dispose();cards=null;}
   function visibility(){if(document.hidden)pause();else render();}
   function pageshow(){if(!disposed)render();}
   root.addEventListener('click',click);root.addEventListener('change',change);window.addEventListener('resize',fit);document.addEventListener('fullscreenchange',fullscreenchange);document.addEventListener('keydown',keydown);document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',pause);window.addEventListener('pageshow',pageshow);render();
-  return {getState:()=>JSON.parse(JSON.stringify(state)),dispatch,dispose(){disposed=true;audio.dispose();cards?.dispose();summaryView?.dispose();inputs.dispose();root.removeEventListener('click',click);root.removeEventListener('change',change);window.removeEventListener('resize',fit);document.removeEventListener('fullscreenchange',fullscreenchange);document.removeEventListener('keydown',keydown);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pause);window.removeEventListener('pageshow',pageshow);}};
+  return {getState:()=>JSON.parse(JSON.stringify(state)),dispatch,dispose(){disposed=true;frameObserver?.disconnect();audio.dispose();cards?.dispose();summaryView?.dispose();inputs.dispose();root.removeEventListener('click',click);root.removeEventListener('change',change);window.removeEventListener('resize',fit);document.removeEventListener('fullscreenchange',fullscreenchange);document.removeEventListener('keydown',keydown);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pause);window.removeEventListener('pageshow',pageshow);}};
  }
  return {mount};
 })();

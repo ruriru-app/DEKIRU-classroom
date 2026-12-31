@@ -218,7 +218,10 @@
       sentences: '<p class="activity-hint">教材は準備中です。</p>',
       activities: tiles ? '<div class="feature-grid">' + tiles + '</div>' : '<p class="activity-hint">このUnitの活動は準備中です。</p>'
     };
-    app.innerHTML = `<div class="unit-page" data-book="${key}">
+    // Reuse the grade grid so its island follows the same intrinsic rows and breakpoints, even on a direct Unit link.
+    app.innerHTML = `<div class="unit-backdrop" aria-hidden="true" inert>
+      <div class="app-main">${gradeMenu(key, book)}</div>
+    </div><div class="unit-page" data-book="${key}">
       <div class="unit-menu">
         <div class="activity-folder-bar">
           ${heading(title, book.title + ' Unit ' + unit, '#/book/' + key)}
@@ -232,17 +235,15 @@
           id="unit-${id}" aria-labelledby="tab-${id}" tabindex="0" ${selectedTab === id ? '' : 'hidden'}>
           ${contents[id]}
         </section>`).join('')}
-        <svg class="unit-menu-island" viewBox="${book.islandViewBox}" aria-hidden="true" focusable="false">
-          <use href="${mapArtwork}#${book.islandLayer}"></use>
-        </svg>
       </div>
       <div class="nhe-workspace" hidden><div class="nhe-content"></div></div>
     </div>`;
+    if (selectedTab === 'sentences') renderUnitMakeSentences(key, unit);
     bindFolderTabs(id => {
+      if (id === 'sentences') renderUnitMakeSentences(key, unit);
       history.replaceState(null, '', '#/unit/' + key + '/' + unit + '/' + id);
       pronunciation.tabChanged();
     });
-    renderUnitMakeSentences(key,unit);
     updateVocabulary(false);
     window.NheSavedSets.mount(app.querySelector('.nhe-sidebar'),{
       unit:key+':'+unit,groups,getSelected:()=>vocabulary.selected,
@@ -250,15 +251,36 @@
     });
     pronunciation=window.NhePractice.mount(app,()=>vocabulary.groups.flatMap(g=>g.cards).filter(c=>vocabulary.selected.has(c.id)),{book:key,unit});
   }
-  function renderUnitMakeSentences(book,unit){
-    const hasBuild=window.SpeechPresets?.list().some(p=>p.book===book&&p.unit===unit);
-    const entries=window.NheSpeechLinks?.entries(hasBuild,book,unit)||[];
-    if(!entries.length)return;
-    const body=app.querySelector('#unit-sentences');
-    if(body)body.innerHTML='<div class="feature-grid make-sentences-grid">'+entries.map(entry=>'<div class="feature-tile speech-entry-tile" data-speech-kind="'+escape(entry.id)+'"><a class="speech-entry-open" data-speech-open href="'+escape(entry.path)+'" target="_blank" rel="noopener noreferrer"><strong>'+escape(entry.title)+'</strong><p>'+escape(entry.description)+'</p></a><div class="speech-entry-actions"><small>別ウインドウで開く ↗</small><button type="button" class="secondary-button" data-speech-copy="'+escape(entry.publicUrl)+'">URLをコピー</button></div><p class="speech-entry-status" role="status" hidden></p><input class="speech-entry-url" aria-label="配信用URL" readonly hidden></div>').join('')+'</div>';
+  function renderUnitMakeSentences(book, unit) {
+    const panel = app.querySelector('#unit-sentences');
+    if (panel.querySelector('.activity-list')) return;
+    const hasBuild = window.SpeechPresets.list().some(preset => preset.book === book && preset.unit === unit);
+    const entries = window.NheSpeechLinks.entries(hasBuild, book, unit);
+    if (!entries.length) return;
+    panel.innerHTML = `<nav class="activity-list-pane" aria-label="スピーチ教材">
+      <ul class="activity-list">${entries.map((entry, index) => `<li><button type="button" class="activity-choice"
+        aria-pressed="${index === 0}" aria-controls="speech-${entry.id}" lang="en">${escape(entry.title)}</button></li>`).join('')}</ul>
+      </nav><div class="activity-overview-pane">${entries.map(entry => {
+        const editor = entry.id === 'build';
+        const item = { title: entry.title, teacherUrl: entry.path, studentUrl: entry.publicUrl, openLabel: '別ウインドウで開く' };
+        const content = editor
+          ? `<iframe class="speech-editor-frame" title="${escape(entry.title)} 文を作る" src="${escape(entry.path)}" allow="fullscreen; clipboard-write"></iframe>${activityLaunch(item)}`
+          : activityOverview({ ...item, sampleImage: 'assets/' + entry.preview + '-preview.webp', summary: entry.description });
+        return `<section class="activity-detail" id="speech-${entry.id}" aria-label="${escape(entry.title)}" ${editor ? '' : 'hidden'}>${content}</section>`;
+      }).join('')}</div>`;
+    const choices = panel.querySelectorAll('.activity-choice');
+    for (const choice of choices) {
+      choice.addEventListener('click', () => {
+        for (const button of choices) {
+          const active = button === choice;
+          button.setAttribute('aria-pressed', String(active));
+          document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+        }
+      });
+    }
   }
   async function copyActivityUrl(button){
-    const tile=button.closest('.speech-entry-tile,.town-entry-tile,.activity-launch'),status=tile.querySelector('[role="status"]'),field=tile.querySelector('input[readonly]'),url=button.dataset.speechCopy||button.dataset.townCopy||button.dataset.activityCopy;
+    const tile=button.closest('.town-entry-tile,.activity-launch'),status=tile.querySelector('[role="status"]'),field=tile.querySelector('input[readonly]'),url=button.dataset.townCopy||button.dataset.activityCopy;
     button.disabled=true;field.hidden=true;status.hidden=false;status.textContent='コピーしています…';
     try{await navigator.clipboard.writeText(url);status.textContent='URLをコピーしました';}
     catch{field.value=url;field.hidden=false;field.focus();field.select();status.textContent='このURLを選択しました。手動でコピーしてください。';}
@@ -417,10 +439,7 @@
       teacherScreen: 'ゲーム',
       studentUrl: window.GamesLinks?.alphabet()
     },
-      folderActivity('PRACTICE MY SPEECH', 'practice-my-speech.html', 'practice-speech',
-        '自分の英文を1文ずつ改行して貼り付け、「この英文で練習する」を押します。「文のお手本」を聞いてから「文を読む」で声に出しましょう。色が付いた単語はタップして個別に練習できます。'),
-      folderActivity('MEMORIZE MY SPEECH', 'memorize-my-speech.html', 'memorize-speech',
-        '覚えたい英文を1文ずつ改行して貼り付け、「この英文を取り込む」を押します。難しさを選び、「スタート」で原稿を見ずに話しましょう。つまずいたら英文を確認して、もう一度挑戦できます。')
+      ...window.NheSpeechLinks.practiceTools.map(entry => folderActivity(entry.title, entry.path, entry.preview, entry.description))
     ]
   };
 
@@ -445,11 +464,21 @@
     const preview = item?.sampleImage
       ? `<img loading="lazy" src="${escape(item.sampleImage)}" alt="${escape(item.title)}の児童用画面">`
       : `<span>${item ? 'サンプル画面は準備中です。' : 'サンプル画面'}</span>`;
+    return `${item?.unitTitle ? `<h3 class="speech-unit-title" lang="en">${escape(item.unitTitle)}</h3>` : ''}
+      <figure class="activity-preview">${preview}</figure>
+      <div class="activity-summary" aria-live="polite">
+        ${item ? `<p>${escape(item.summary)}</p>` : '<p class="activity-hint">教材を選ぶと、ここに説明が表示されます。</p>'}
+      </div>
+      ${activityLaunch(item)}`;
+  }
+
+  function activityLaunch(item) {
     const screen = escape(item?.teacherScreen || '教師用画面');
-    const teacherLabel = `${screen}を開く <span aria-hidden="true">↗</span>`;
+    const openLabel = item?.openLabel ? escape(item.openLabel) : `${screen}を開く`;
+    const teacherLabel = `${openLabel} <span aria-hidden="true">↗</span>`;
     const teacher = item?.teacherUrl
       ? `<a data-activity-open href="${escape(item.teacherUrl)}" target="_blank" rel="noopener noreferrer"
-           aria-label="${screen}を別ウインドウで開く">${teacherLabel}</a>`
+           aria-label="${item.openLabel ? escape(item.title) : screen}を別ウインドウで開く">${teacherLabel}</a>`
       : `<button type="button" disabled>${teacherLabel}</button>`;
     const student = item?.studentUrl
       ? `data-activity-copy="${escape(new URL(item.studentUrl, document.baseURI).href)}"` : 'disabled';
@@ -471,12 +500,7 @@
         <button type="submit">PDF作成</button>
       </div>
     </form>` : '';
-    return `${item?.unitTitle ? `<h3 class="speech-unit-title" lang="en">${escape(item.unitTitle)}</h3>` : ''}
-      <figure class="activity-preview">${preview}</figure>
-      <div class="activity-summary" aria-live="polite">
-        ${item ? `<p>${escape(item.summary)}</p>` : '<p class="activity-hint">教材を選ぶと、ここに説明が表示されます。</p>'}
-      </div>
-      <div class="activity-launch">
+    return `<div class="activity-launch">
         ${printSheets}
         <div class="activity-launch-buttons">
           ${game}
@@ -571,20 +595,8 @@
       });
     });
   }
-  function render() {
-    mapResizeObserver?.disconnect();
-    pronunciation?.close();pronunciation=null;
-    vocabulary=null;
-    const [page,key,number,tab] = location.hash.replace(/^#\/?/,'').split('/');
-    const book=books[key];
-    if(page==='phonics' && (key==='nh5' || key==='nh6')) {
-      location.replace('../grade34/phonics.html?from='+key);
-      return;
-    }
-    document.title='DEKIRU Classroom for Grade 5 & 6';
-    if(page==='book' && book) {
-      document.title=book.title+' | DEKIRU Classroom';
-      app.innerHTML = heading(book.title, '', '#/') + `
+  function gradeMenu(key, book) {
+    return heading(book.title, '', '#/') + `
         <section class="unit-grid" data-book="${key}" aria-label="${book.grade}の単元一覧">
           ${book.units.map(({title, focus, examples}, index) => {
             const number = index + 1;
@@ -607,6 +619,22 @@
             </svg>
           </div>
         </section>`;
+  }
+
+  function render() {
+    mapResizeObserver?.disconnect();
+    pronunciation?.close();pronunciation=null;
+    vocabulary=null;
+    const [page,key,number,tab] = location.hash.replace(/^#\/?/,'').split('/');
+    const book=books[key];
+    if(page==='phonics' && (key==='nh5' || key==='nh6')) {
+      location.replace('../grade34/phonics.html?from='+key);
+      return;
+    }
+    document.title='DEKIRU Classroom for Grade 5 & 6';
+    if(page==='book' && book) {
+      document.title=book.title+' | DEKIRU Classroom';
+      app.innerHTML = gradeMenu(key, book);
     } else if(book && page==='unit' && window.NheUnits.get(key,number)) {
       renderUnit(key,book,Number(number),tab);
     } else if(book && (page==='phonics' || (page==='unit' && /^[1-8]$/.test(number)))) {
@@ -642,9 +670,9 @@
     window.scrollTo(0,0);
   }
   app.addEventListener('click',event=>{
-    const copy=event.target.closest('[data-speech-copy],[data-town-copy],[data-activity-copy]');
+    const copy=event.target.closest('[data-town-copy],[data-activity-copy]');
     if(copy){copyActivityUrl(copy);return;}
-    const activity=event.target.closest('[data-speech-open],[data-town-open],[data-activity-open]');
+    const activity=event.target.closest('[data-town-open],[data-activity-open]');
     if(activity){openActivityWindow(event,activity);return;}
     const picker=event.target.closest('[data-word-picker]');
     if(picker){document.getElementById(picker.getAttribute('aria-controls')).showModal();return;}

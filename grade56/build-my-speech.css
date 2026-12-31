@@ -58,3 +58,28 @@
 @media(max-width:800px){.speech-heading{gap:8px}.speech-heading small{font-size:11px}.speech-heading h1{font-size:16px}.speech-header [role=status]{font-size:10px}}
 
 .speech-add-free { width: 100%; margin: 0 0 8px; padding: 8px; }
+
+/* Leave room for the sentence itself on a classroom laptop when the editor is inside the folder. */
+@media (max-height: 650px), (max-width: 600px) {
+  #speech-app.speech-in-unit .talk-stage-wrap:not(.speech-summary-wrap) { padding: 0 44px 0 0; }
+  #speech-app.speech-in-unit .talk-stage-wrap:not(.speech-summary-wrap) .sentence-fullscreen { inset: 0 0 auto auto; }
+  #speech-app.speech-in-unit .talk-stage-wrap:not(.speech-summary-wrap) .talk-stage-zoom { inset: 46px 0 auto auto; }
+  #speech-app.speech-in-unit .talk-card { min-height: 150px; }
+  #speech-app.speech-in-unit .talk-card-picture { height: 78px; }
+  #speech-app.speech-in-unit .speech-header { min-height: 34px; padding: 4px 10px; }
+  #speech-app.speech-in-unit .speech-rules .talk-rule { min-height: 36px; }
+  #speech-app.speech-in-unit .speech-input-host { max-height: clamp(96px, 27dvh, 155px); }
+  #speech-app.speech-in-unit .speech-candidate { height: auto; }
+  #speech-app.speech-in-unit .speech-candidate img { width: 48px; height: 48px; }
+}
+@media (max-width: 600px) {
+  #speech-app.speech-in-unit .speech-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #speech-app.speech-in-unit.speech-expanded .speech-layout { grid-template-rows: minmax(0, 1fr); }
+  .speech-in-unit .speech-layout nav { max-height: 8rem; padding: 6px; }
+  .speech-in-unit .speech-menu-item { margin-bottom: 4px; }
+  .speech-in-unit .speech-menu-item button { min-height: 38px; padding: 4px 8px; }
+  .speech-in-unit .speech-heading { flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
+}

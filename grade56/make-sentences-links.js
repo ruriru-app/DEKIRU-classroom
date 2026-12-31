@@ -8,33 +8,26 @@
 
   const publicBase = 'https://ruriru-app.github.io/DEKIRU-classroom/grade56/';
 
+  const practiceTools = [
+    {
+      id: 'practice', title: 'PRACTICE MY SPEECH', path: 'practice-my-speech.html', preview: 'practice-speech',
+      description: '自分の英文を1文ずつ改行して貼り付け、「この英文で練習する」を押します。「文のお手本」を聞いてから「文を読む」で声に出しましょう。色が付いた単語はタップして個別に練習できます。'
+    },
+    {
+      id: 'memorize', title: 'MEMORIZE MY SPEECH', path: 'memorize-my-speech.html', preview: 'memorize-speech',
+      description: '覚えたい英文を1文ずつ改行して貼り付け、「この英文を取り込む」を押します。難しさを選び、「スタート」で原稿を見ずに話しましょう。つまずいたら英文を確認して、もう一度挑戦できます。'
+    }
+  ];
+
   function entries(hasBuild, book, unit) {
     if (!hasBuild) return [];
-    const buildPath = `build-my-speech.html?book=${encodeURIComponent(book)}&unit=${encodeURIComponent(unit)}`;
-    return [
-      {
-        id: 'build',
-        title: 'BUILD MY SPEECH',
-        description: 'カードで文を作り、まとめてスピーチを練習しよう',
-        path: buildPath,
-        publicUrl: `${publicBase}${buildPath}`,
-      },
-      ...((book === 'nh5' || book === 'nh6') && Number(unit) === 5 ? [{
-        id: 'practice',
-        title: 'PRACTICE MY SPEECH',
-        description: '英文を見ながら読み、伝わらなかった単語を練習しよう',
-        path: 'practice-my-speech.html',
-        publicUrl: `${publicBase}practice-my-speech.html`,
-      }] : []),
-      {
-        id: 'memorize',
-        title: 'MEMORIZE MY SPEECH',
-        description: '英文を見ずに話し、覚えたスピーチを確かめよう',
-        path: 'memorize-my-speech.html',
-        publicUrl: `${publicBase}memorize-my-speech.html`,
-      },
-    ];
+    const build = {
+      id: 'build', title: 'BUILD MY SPEECH',
+      path: `build-my-speech.html?book=${encodeURIComponent(book)}&unit=${encodeURIComponent(unit)}`,
+      description: 'カードで文を作り、まとめてスピーチを練習しよう'
+    };
+    return [build, ...practiceTools].map(entry => ({ ...entry, publicUrl: publicBase + entry.path }));
   }
 
-  return Object.freeze({ entries });
+  return Object.freeze({ entries, practiceTools });
 });
