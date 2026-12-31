@@ -104,32 +104,6 @@
   let pronunciation = null;
   let mapResizeObserver;
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function activityTiles(key,unit) {
-    const world=key==='nh6'&&unit===5?'<a class="feature-tile" href="../games/world-map.html?book=nh6&amp;unit=5"><strong>Map of the World</strong><p>国の場所・英語名・日本への輸入品を調べる</p></a>':'';
-    const restaurant=key==='nh5'&&unit===6?`<div class="feature-tile town-entry-tile">
-      <a class="town-entry-open" href="../games/ruriru-restaurant.html"><strong>RuRiRu RESTAURANT<br>1,000円チャレンジ</strong><p>メニューと値段を決めて、注文の合計1,000円を目指そう</p></a>
-      <details class="restaurant-test-cards"><summary class="secondary-button">テスト用カードダウンロード</summary>
-        <div class="town-entry-actions">
-          <a class="secondary-button" href="downloads/restaurant-test-cards-9up.pdf" download>９枚配置（A4・４ページ）</a>
-          <a class="secondary-button" href="downloads/restaurant-test-cards-12up.pdf" download>12枚配置（A4・３ページ）</a>
-        </div>
-      </details>
-    </div>`:'';
-    const burgerShop=key==='nh5'&&unit===6?'<div class="feature-tile town-entry-tile"><a class="town-entry-open" href="../Activities/ruriru-burger-shop/index.html" target="_blank" rel="noopener noreferrer"><strong>RuRiRu BURGER SHOP<br>接客ゲーム</strong><p>LEVEL 1〜4／店員になって注文を聞き取り、英語で会計しよう</p></a><div class="town-entry-actions"><small>別タブで開く ↗</small><button type="button" class="secondary-button" data-activity-copy="https://ruriru-app.github.io/DEKIRU-classroom/Activities/ruriru-burger-shop/index.html">児童用URLをコピー</button></div><p class="town-entry-status" role="status" hidden></p><input class="town-entry-url" aria-label="配信用URL" readonly hidden></div>':'';
-    const partyShopping=key==='nh5'&&unit===6?`<div class="feature-tile town-entry-tile">
-      <a class="town-entry-open" href="../Activities/ruriru-party-shopping/index.html" target="_blank" rel="noopener noreferrer">
-        <strong>RuRiRu PARTY SHOPPING</strong><p>LEVEL 1〜4／英語で注文し、値段を聞いてパーティーの買い出しをしよう</p>
-      </a>
-      <div class="town-entry-actions"><small>別タブで開く ↗</small><button type="button" class="secondary-button" data-activity-copy="https://ruriru-app.github.io/DEKIRU-classroom/Activities/ruriru-party-shopping/index.html">児童用URLをコピー</button></div>
-      <p class="town-entry-status" role="status" hidden></p><input class="town-entry-url" aria-label="配信用URL" readonly hidden>
-    </div>`:'';
-    const numberCatch=key==='nh5'&&unit===6?'<div class="feature-tile town-entry-tile"><a class="town-entry-open" href="../Activities/NUMBER_CATCH_v0.1.0.html" target="_blank" rel="noopener noreferrer"><strong>NUMBER CATCH!</strong><p>英語で聞こえた数字を入力して、正しく聞き取ろう</p></a><div class="town-entry-actions"><small>別タブで開く ↗</small><button type="button" class="secondary-button" data-activity-copy="https://ruriru-app.github.io/DEKIRU-classroom/Activities/NUMBER_CATCH_v0.1.0.html">児童用URLをコピー</button></div><p class="town-entry-status" role="status" hidden></p><input class="town-entry-url" aria-label="配信用URL" readonly hidden></div>':'';
-    const town=key==='nh5'&&unit===5?'<div class="feature-tile town-entry-tile"><a class="town-entry-open" data-town-open href="../games/ruriru-town.html" target="_blank" rel="noopener noreferrer"><strong>RuRiRu Town<br>道案内</strong><p>スタート地点を選び、まっすぐ・左・右の指示で町を歩こう</p></a><div class="town-entry-actions"><small>別ウインドウで開く ↗</small><button type="button" class="secondary-button" data-town-copy="https://ruriru-app.github.io/DEKIRU-classroom/games/ruriru-town.html">児童用URLをコピー</button></div><p class="town-entry-status" role="status" hidden></p><input class="town-entry-url" aria-label="配信用URL" readonly hidden></div>':'';
-    const townLevel2=key==='nh5'&&unit===5?'<div class="feature-tile town-entry-tile"><a class="town-entry-open" data-town-open href="../games/ruriru-town-level2.html" target="_blank" rel="noopener noreferrer"><strong>RuRiRu Town LEVEL 2<br>道案内 ― 少しだけ進もう</strong><p>Go straight for just a little bit. 半区画ずつ進み、交差点で曲がろう</p></a><div class="town-entry-actions"><small>別ウインドウで開く ↗</small><button type="button" class="secondary-button" data-town-copy="https://ruriru-app.github.io/DEKIRU-classroom/games/ruriru-town-level2.html">児童用URLをコピー</button></div><p class="town-entry-status" role="status" hidden></p><input class="town-entry-url" aria-label="配信用URL" readonly hidden></div>':'';
-    const animals=key==='nh6'&&unit===6?'<div class="feature-tile town-entry-tile"><a class="town-entry-open" href="https://ruriru-app.github.io/DEKIRU-Endangered-Animals/" target="_blank" rel="noopener noreferrer"><strong>Endangered Animals<br>絶滅危惧種デジタル図鑑</strong><p>50種類の写真から、すむ場所・減っている理由・できることを調べよう</p></a><div class="town-entry-actions"><small>別タブで開く ↗</small><button type="button" class="secondary-button" data-activity-copy="https://ruriru-app.github.io/DEKIRU-Endangered-Animals/">児童用URLをコピー</button></div><p class="town-entry-status" role="status" hidden></p><input class="town-entry-url" aria-label="配信用URL" readonly hidden></div>':'';
-    const townLevel3=key==='nh5'&&unit===5?'<div class="feature-tile town-entry-tile"><a class="town-entry-open" data-town-open href="../games/ruriru-town-level3.html" target="_blank" rel="noopener noreferrer"><strong>RuRiRu Town LEVEL 3<br>道案内 ― 声で案内しよう</strong><p>英語で一文ずつ話し、キャラクターを目的地まで案内しよう</p></a><div class="town-entry-actions"><small>別ウインドウで開く ↗</small><button type="button" class="secondary-button" data-town-copy="https://ruriru-app.github.io/DEKIRU-classroom/games/ruriru-town-level3.html">児童用URLをコピー</button></div><p class="town-entry-status" role="status" hidden></p><input class="town-entry-url" aria-label="配信用URL" readonly hidden></div>':'';
-    return world+restaurant+burgerShop+partyShopping+numberCatch+town+townLevel2+townLevel3+animals+(window.InterviewLinks?.tiles(key,unit)||'')+(window.InterviewBingoLinks?.tiles(key,unit)||'')+(window.TypingActivities?.tiles(key,unit)||'');
-  }
   const unitTabs = [
     ['words', 'Words'], ['phrases', 'Phrases'],
     ['sentences', 'Make Sentences'], ['activities', 'Activities']
@@ -198,7 +172,6 @@
     vocabulary={groups,storageKey,selected:new Set(selected.filter(id=>available.has(id)))};
     const title=book.units[unit-1].title;
     document.title='Unit '+unit+' — '+title+' | '+book.title;
-    const tiles=activityTiles(key,unit);
     let selectedTab = unitTabs.some(([id]) => id === requestedTab) ? requestedTab : 'words';
     try {
       if (sessionStorage.getItem('dekiru:nhe-return-activities') === key + ':' + unit) {
@@ -216,7 +189,7 @@
       </aside>
       <section class="travel7" aria-label="選んだ会話の練習"></section>`,
       sentences: '<p class="activity-hint">教材は準備中です。</p>',
-      activities: tiles ? '<div class="feature-grid">' + tiles + '</div>' : '<p class="activity-hint">このUnitの活動は準備中です。</p>'
+      activities: ''
     };
     // Reuse the grade grid so its island follows the same intrinsic rows and breakpoints, even on a direct Unit link.
     app.innerHTML = `<div class="unit-backdrop" aria-hidden="true" inert>
@@ -238,8 +211,10 @@
       </div>
       <div class="nhe-workspace" hidden><div class="nhe-content"></div></div>
     </div>`;
+    if (selectedTab === 'activities') renderUnitActivities(key, unit);
     if (selectedTab === 'sentences') renderUnitMakeSentences(key, unit);
     bindFolderTabs(id => {
+      if (id === 'activities' && !app.querySelector('#unit-activities').dataset.ready) renderUnitActivities(key, unit);
       if (id === 'sentences') renderUnitMakeSentences(key, unit);
       history.replaceState(null, '', '#/unit/' + key + '/' + unit + '/' + id);
       pronunciation.tabChanged();
@@ -280,7 +255,7 @@
     }
   }
   async function copyActivityUrl(button){
-    const tile=button.closest('.town-entry-tile,.activity-launch'),status=tile.querySelector('[role="status"]'),field=tile.querySelector('input[readonly]'),url=button.dataset.townCopy||button.dataset.activityCopy;
+    const tile=button.closest('.activity-launch'),status=tile.querySelector('[role="status"]'),field=tile.querySelector('input[readonly]'),url=button.dataset.activityCopy;
     button.disabled=true;field.hidden=true;status.hidden=false;status.textContent='コピーしています…';
     try{await navigator.clipboard.writeText(url);status.textContent='URLをコピーしました';}
     catch{field.value=url;field.hidden=false;field.focus();field.select();status.textContent='このURLを選択しました。手動でコピーしてください。';}
@@ -362,6 +337,10 @@
       title: 'RuRiRu RESTAURANT（1,000円チャレンジ）',
       unitLabel: 'Unit6',
       summary: 'メイン、ドリンク、サイド＆デザートの3つから5品ずつ選び、値段を決めて開店します。店員役は「What would you like?」、お客さん役は「I’d like a hamburger, please.」のように英語で注文をやり取りしましょう。注文が決まったら「FINISH ORDERING」を押し、注文した品を一つずつ会計欄に移します。「TOTAL」を押して、合計が1,000円ぴったりになったか確かめましょう。',
+      unitDownloads: [
+        {label: '９枚配置（A4・４ページ）', path: 'downloads/restaurant-test-cards-9up.pdf'},
+        {label: '12枚配置（A4・３ページ）', path: 'downloads/restaurant-test-cards-12up.pdf'}
+      ],
       sampleImage: 'assets/ruriru-restaurant-preview.webp',
       teacherUrl: '../games/ruriru-restaurant.html',
       teacherScreen: 'ゲーム',
@@ -461,11 +440,17 @@
   function activityContent(activity, variant) {
     const item = variant ? { ...activity, ...variant, title: activity.title + ' ' + variant.label,
       teacherUrl: variant.url, studentUrl: variant.url } : activity;
-    const preview = item?.sampleImage
+    let preview = item?.sampleImage
       ? `<img loading="lazy" src="${escape(item.sampleImage)}" alt="${escape(item.title)}の児童用画面">`
       : `<span>${item ? 'サンプル画面は準備中です。' : 'サンプル画面'}</span>`;
+    if (item?.sample) {
+      const {question, cards} = item.sample;
+      preview = `<div class="activity-preset-sample"><strong>${escape(question)}</strong>
+        <ul>${cards.map(card => `<li>${card.image ? `<img src="${escape(card.image)}" alt="">` : ''}
+          <span lang="en">${escape(card.english)}</span></li>`).join('')}</ul></div>`;
+    }
     return `${item?.unitTitle ? `<h3 class="speech-unit-title" lang="en">${escape(item.unitTitle)}</h3>` : ''}
-      <figure class="activity-preview">${preview}</figure>
+      <figure class="activity-preview" aria-label="教材プレビュー">${preview}</figure>
       <div class="activity-summary" aria-live="polite">
         ${item ? `<p>${escape(item.summary)}</p>` : '<p class="activity-hint">教材を選ぶと、ここに説明が表示されます。</p>'}
       </div>
@@ -480,8 +465,9 @@
       ? `<a data-activity-open href="${escape(item.teacherUrl)}" target="_blank" rel="noopener noreferrer"
            aria-label="${item.openLabel ? escape(item.title) : screen}を別ウインドウで開く">${teacherLabel}</a>`
       : `<button type="button" disabled>${teacherLabel}</button>`;
-    const student = item?.studentUrl
-      ? `data-activity-copy="${escape(new URL(item.studentUrl, document.baseURI).href)}"` : 'disabled';
+    let student = 'disabled';
+    if (item?.studentUrl) student = `data-activity-copy="${escape(new URL(item.studentUrl, document.baseURI).href)}"`;
+    else if (item?.shareSetupUrl) student = `data-prepare-share="${escape(item.shareSetupUrl)}" aria-haspopup="dialog"`;
     const game = item?.openStudentGame && item.studentUrl
       ? `<a data-activity-open href="${escape(item.studentUrl)}" target="_blank" rel="noopener noreferrer"
           aria-label="ゲームを別ウインドウで開く">ゲームを開く <span aria-hidden="true">↗</span></a>` : '';
@@ -509,13 +495,90 @@
         </div>
         <p role="status" hidden></p>
         <input type="url" aria-label="児童配布用URL" readonly hidden>
+        ${item?.downloads ? `<details class="restaurant-test-cards"><summary>テスト用カードダウンロード</summary>
+          <div class="town-entry-actions">${item.downloads.map(file => `<a class="secondary-button" href="${escape(file.path)}" download>${escape(file.label)}</a>`).join('')}</div></details>` : ''}
+        ${item?.editHref ? `<a class="activity-manage" href="${escape(item.editHref)}" target="_blank" rel="noopener">教材を編集</a>` : ''}
+        ${item?.interviewDelete ? `<button class="activity-manage" type="button" data-interview-delete="${escape(item.interviewDelete)}">教材を削除</button>` : ''}
+        ${item?.bingoDelete ? `<button class="activity-manage" type="button" data-delete-bingo="${escape(item.bingoDelete)}">教材を削除</button>` : ''}
       </div>`;
+  }
+
+  function mountActivityPanel(panel, items, overviewId, showUnitLabels = true) {
+    panel.innerHTML = `<div class="activity-list-pane">
+      <ul class="activity-list" aria-label="教材を選ぶ">
+        ${items.map((item, index) => `<li><button type="button"
+          class="activity-choice" data-item="${index}" aria-pressed="${index === 0}"
+          aria-controls="${overviewId}">${escape(item.title)}${showUnitLabels && item.unitLabel ? ` <small class="activity-unit-label">${escape(item.unitLabel)}</small>` : ''}</button></li>`).join('')}
+      </ul>
+    </div>
+    <div class="activity-overview-pane">
+      <div class="activity-detail" id="${overviewId}">${activityOverview(items[0])}</div>
+    </div>`;
+    const choices = panel.querySelectorAll('.activity-choice');
+    const overview = panel.querySelector('.activity-detail');
+    for (const choice of choices) {
+      choice.addEventListener('click', () => {
+        if (choice.getAttribute('aria-pressed') === 'true') return;
+        const item = items[Number(choice.dataset.item)];
+        for (const button of choices) {
+          button.setAttribute('aria-pressed', String(button === choice));
+        }
+        overview.innerHTML = activityOverview(item);
+      });
+    }
+    overview.addEventListener('click', event => {
+      const button = event.target.closest('button[data-variant]');
+      if (!button || button.disabled || button.getAttribute('aria-pressed') === 'true') return;
+      const choice = panel.querySelector('.activity-choice[aria-pressed="true"]');
+      const activity = items[choice.dataset.item];
+      for (const other of overview.querySelectorAll('button[data-variant]')) {
+        other.setAttribute('aria-pressed', String(other === button));
+      }
+      overview.querySelector('.activity-level-content').innerHTML = activityContent(activity, activity.variants[button.dataset.variant]);
+    });
+  }
+
+  function renderUnitActivities(book, unit) {
+    const panel = app.querySelector('#unit-activities');
+    const assigned = window.NheUnitActivities.assigned(book, unit);
+    const catalog = activityCatalog[book === 'nh5' ? 'Grade5' : 'Grade6'];
+    const items = [...catalog.filter(item => item.unitLabel === 'Unit' + unit), ...assigned.items]
+      .map(item => ({...item, openLabel: '別ウインドウで開く', downloads: item.unitDownloads}));
+    if (items.length) mountActivityPanel(panel, items, 'overview-unit-activities', false);
+    else panel.innerHTML = '<p class="activity-hint">このUnitの活動は準備中です。</p>';
+    for (const message of assigned.errors) {
+      const status = document.createElement('p');
+      status.setAttribute('role', 'status');
+      status.textContent = message;
+      (panel.querySelector('.activity-list-pane') || panel).append(status);
+    }
+    panel.dataset.ready = 'true';
+  }
+
+  function refreshUnitActivities() {
+    const panel = app.querySelector('#unit-activities');
+    if (!panel?.dataset.ready) return;
+    const [, book, unit] = location.hash.slice(2).split('/');
+    renderUnitActivities(book, Number(unit));
+  }
+
+  function openShareSetup(button) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'activity-share-dialog';
+    dialog.setAttribute('aria-labelledby', 'activity-share-title');
+    dialog.innerHTML = `<div><h2 id="activity-share-title">児童配布用URLを作成</h2>
+      <form method="dialog"><button type="submit" autofocus>閉じる</button></form></div>
+      <iframe title="児童への配布設定" allow="clipboard-write"></iframe>`;
+    dialog.querySelector('iframe').src = button.dataset.prepareShare;
+    dialog.addEventListener('close', () => dialog.remove(), {once: true});
+    app.append(dialog);
+    dialog.showModal();
   }
 
   function renderActivityFolders(requestedFolder) {
     const folders = Object.keys(activityCatalog);
     const previous = app.querySelector('.activity-tabs [aria-selected="true"]')?.dataset.folder;
-    const selected = folders.includes(requestedFolder) ? requestedFolder : previous || folders[0];
+    const selected = folders.includes(requestedFolder) ? requestedFolder : folders.includes(previous) ? previous : folders[0];
     document.title = 'Activities & Games | DEKIRU Classroom';
     app.innerHTML = `<div class="activity-folders">
       <div class="activity-folder-bar">
@@ -528,42 +591,11 @@
       </div>
       ${folders.map(name => `<section class="activity-panel" role="tabpanel" data-folder="${name}"
         id="folder-${name}" aria-labelledby="tab-${name}" tabindex="0" ${name === selected ? '' : 'hidden'}>
-        <div class="activity-list-pane">
-          ${activityCatalog[name].length ? `<ul class="activity-list" aria-label="教材を選ぶ">
-            ${activityCatalog[name].map((item, index) => `<li><button type="button"
-              class="activity-choice" data-item="${index}" aria-pressed="${index === 0}"
-              aria-controls="overview-${name}">${escape(item.title)}${item.unitLabel ? ` <small class="activity-unit-label">${escape(item.unitLabel)}</small>` : ''}</button></li>`).join('')}
-          </ul>` : '<p class="activity-hint">教材は準備中です。</p>'}
-        </div>
-        <div class="activity-overview-pane">
-          <div class="activity-detail" id="overview-${name}">${activityOverview(activityCatalog[name][0])}</div>
-        </div>
       </section>`).join('')}
     </div>`;
 
     for (const panel of app.querySelectorAll('.activity-panel')) {
-      const choices = panel.querySelectorAll('.activity-choice');
-      const overview = panel.querySelector('.activity-detail');
-      for (const choice of choices) {
-        choice.addEventListener('click', () => {
-          if (choice.getAttribute('aria-pressed') === 'true') return;
-          const item = activityCatalog[panel.dataset.folder][Number(choice.dataset.item)];
-          for (const button of choices) {
-            button.setAttribute('aria-pressed', String(button === choice));
-          }
-          overview.innerHTML = activityOverview(item);
-        });
-      }
-      overview.addEventListener('click', event => {
-        const button = event.target.closest('button[data-variant]');
-        if (!button || button.disabled || button.getAttribute('aria-pressed') === 'true') return;
-        const choice = panel.querySelector('.activity-choice[aria-pressed="true"]');
-        const activity = activityCatalog[panel.dataset.folder][choice.dataset.item];
-        for (const other of overview.querySelectorAll('button[data-variant]')) {
-          other.setAttribute('aria-pressed', String(other === button));
-        }
-        overview.querySelector('.activity-level-content').innerHTML = activityContent(activity, activity.variants[button.dataset.variant]);
-      });
+      mountActivityPanel(panel, activityCatalog[panel.dataset.folder], 'overview-' + panel.dataset.folder);
     }
     bindFolderTabs(id => history.replaceState(null, '', '#/activities/' + id));
   }
@@ -641,8 +673,10 @@
       const title=page==='phonics'?'Phonics':`Unit ${number} — ${book.units[Number(number)-1].title}`;
       document.title=title+' | '+book.title;
       app.innerHTML=heading(title,book.title,'#/book/'+key)+`<section class="hero"><h2>準備中</h2><p>${page==='phonics'?'カードの収録・表示方法は、これから追加します。':'このUnitの教材は、これから追加します。'}</p></section>`;
-      const tiles=page==='unit'?activityTiles(key,Number(number)):'';
-      if(tiles)app.insertAdjacentHTML('beforeend','<section class="hero"><h2>Activities</h2><div class="feature-grid">'+tiles+'</div></section>');
+      if (page === 'unit') {
+        app.insertAdjacentHTML('beforeend', '<section id="unit-activities" data-folder="activities" aria-label="Activities" class="activity-panel unit-panel"></section>');
+        renderUnitActivities(key, Number(number));
+      }
     } else if (page === 'activities') {
       renderActivityFolders(key);
     } else {
@@ -670,9 +704,11 @@
     window.scrollTo(0,0);
   }
   app.addEventListener('click',event=>{
-    const copy=event.target.closest('[data-town-copy],[data-activity-copy]');
+    const share=event.target.closest('[data-prepare-share]');
+    if(share){openShareSetup(share);return;}
+    const copy=event.target.closest('[data-activity-copy]');
     if(copy){copyActivityUrl(copy);return;}
-    const activity=event.target.closest('[data-town-open],[data-activity-open]');
+    const activity=event.target.closest('[data-activity-open]');
     if(activity){openActivityWindow(event,activity);return;}
     const picker=event.target.closest('[data-word-picker]');
     if(picker){document.getElementById(picker.getAttribute('aria-controls')).showModal();return;}
@@ -704,7 +740,10 @@
     }catch(error){result={ok:false};}
     if(!result.ok){app.innerHTML='<section class="hero"><h1>保存データの移行を完了できませんでした</h1><p>元データを保護するため、編集を停止しています。ブラウザーの保存領域を確認してから、この画面を再読み込みしてください。</p><button onclick="location.reload()">再読み込み</button></section>';return;}
     window.addEventListener('hashchange',render);
-    window.addEventListener('storage',event=>{if(event.key===window.TypingStore?.KEY)render();});
+    document.addEventListener('unit-presets-changed', refreshUnitActivities);
+    window.addEventListener('storage', event => {
+      if ([null, window.TypingStore.KEY, 'dekiru-interview-presets-v1', 'dekiru-interview-bingo-presets-v1'].includes(event.key)) refreshUnitActivities();
+    });
     render();
   }
   start();

@@ -18,16 +18,30 @@
    <a class="official-bingo-share" data-bingo-tile-share href="${esc(href)}#bingoDistribution" aria-label="シートを配る" title="シートを配る"></a>
   </article>`;
  }
- function tiles(bookId,unit){
-  const assigned=p=>p.assignedUnits.some(u=>u.bookId===bookId&&u.unit===Number(unit));let output='';
-  for(const value of window.INTERVIEW_BINGO_CATALOG||[]){try{const p=window.InterviewBingoModel.validatePreset(value,null);if(assigned(p))output+=officialTile(p,bookId,unit);}catch(e){output+=`<p role="status">公式Bingo: ${esc(e.message)}</p>`;}}
-  try{output+=store().listPresets().filter(assigned).map(p=>`<article class="personal-interview-tile" data-personal-bingo="${esc(p.id)}"><a class="feature-tile activity interview-activity-tile" href="${esc(window.InterviewBingoRoutes.prepareHref(p.id,bookId,Number(unit)))}"><strong>${esc(p.title)}</strong><p>INTERVIEW BINGO</p><p class="interview-tile-question">${esc(p.expressions.template)}</p><p class="interview-tile-description">候補${p.cardIds.length}語・教師用の準備へ</p></a><button type="button" class="personal-interview-delete" data-delete-bingo="${esc(p.id)}">削除</button></article>`).join('');}
-  catch(e){output+=`<p role="status">${esc(e.message)}</p>`;}return output;
+ function assigned(bookId, unit) {
+  const items = [], errors = [];
+  const matches = p => p.assignedUnits.some(u => u.bookId === bookId && u.unit === Number(unit));
+  for (const value of window.INTERVIEW_BINGO_CATALOG || []) {
+   try {
+    const preset = window.InterviewBingoModel.validatePreset(value, null);
+    if (matches(preset)) items.push({preset, source: 'published'});
+   } catch (e) { errors.push('公式Bingo: ' + e.message); }
+  }
+  try {
+   for (const preset of store().listPresets().filter(matches)) items.push({preset, source: 'local'});
+  } catch (e) { errors.push(e.message); }
+  return {items, errors};
+ }
+ function tiles(bookId, unit) {
+  const {items, errors} = assigned(bookId, unit);
+  return items.map(({preset: p, source}) => source === 'published' ? officialTile(p, bookId, unit) : `<article class="personal-interview-tile" data-personal-bingo="${esc(p.id)}"><a class="feature-tile activity interview-activity-tile" href="${esc(window.InterviewBingoRoutes.prepareHref(p.id,bookId,Number(unit)))}"><strong>${esc(p.title)}</strong><p>INTERVIEW BINGO</p><p class="interview-tile-question">${esc(p.expressions.template)}</p><p class="interview-tile-description">候補${p.cardIds.length}語・教師用の準備へ</p></a><button type="button" class="personal-interview-delete" data-delete-bingo="${esc(p.id)}">削除</button></article>`).join('') +
+   errors.map(message => `<p role="status">${esc(message)}</p>`).join('');
  }
  document.addEventListener('click',event=>{
   const button=event.target.closest('[data-delete-bingo]');if(!button)return;
   if(!confirm('この個人保存のInterview Bingoを削除しますか？Gamesと、割り当てたすべてのUnitから削除されます。'))return;
-  try{store().deletePreset(button.dataset.deleteBingo);document.querySelectorAll('[data-personal-bingo]').forEach(e=>{if(e.dataset.personalBingo===button.dataset.deleteBingo)e.remove();});}catch(e){alert(e.message);}
+  try{store().deletePreset(button.dataset.deleteBingo);document.querySelectorAll('[data-personal-bingo]').forEach(e=>{if(e.dataset.personalBingo===button.dataset.deleteBingo)e.remove();});
+   document.dispatchEvent(new Event('unit-presets-changed'));}catch(e){alert(e.message);}
  });
- window.InterviewBingoLinks={tiles};
+ window.InterviewBingoLinks={tiles,assigned};
 })();
