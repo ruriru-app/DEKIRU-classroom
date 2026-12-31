@@ -291,7 +291,7 @@
   }
   function folderActivity(title, url, preview, summary, unitLabel = '', studentUrl = url) {
     return { title, unitLabel, summary, sampleImage: 'assets/' + preview + '-preview.webp',
-      teacherScreen: 'ゲーム', teacherUrl: url, studentUrl };
+      teacherUrl: url, studentUrl };
   }
 
   function speechActivity(grade, instructions) {
@@ -309,14 +309,13 @@
         summary: instructions[number] + (grade === 6 ? '「＋ 自由英作を追加」で自分の文も加えられます。まとめを開いて発表を練習しましょう。' : '')
       };
     });
-    return { title: 'BUILD MY SPEECH', teacherScreen: 'ゲーム', variantType: 'unit', variants };
+    return { title: 'BUILD MY SPEECH', variantType: 'unit', variants };
   }
 
   const activityCatalog = {
     Grade5: [{
       title: 'RuRiRu Town',
       unitLabel: 'Unit5',
-      teacherScreen: 'ゲーム',
       variants: [{
         label: 'Level 1',
         url: '../games/ruriru-town.html',
@@ -343,7 +342,6 @@
       ],
       sampleImage: 'assets/ruriru-restaurant-preview.webp',
       teacherUrl: '../games/ruriru-restaurant.html',
-      teacherScreen: 'ゲーム',
       studentUrl: '../games/ruriru-restaurant.html'
     }, {
       title: 'RuRiRu BURGER SHOP',
@@ -351,7 +349,6 @@
       summary: 'ハンバーガー店の店員になって、英語で接客しましょう。初めはLEVEL 1の屋台を選び、マイクを確認して開店します。「What would you like?」とたずね、お客さんの注文を聞いて、商品の「＋」で必要な数をトレーにのせます。「Here you are.」と品物を渡し、合計金額を「It’s ～ yen.」と伝えましょう。星を3つ獲得すると、次のお店で遊べます。',
       sampleImage: 'assets/ruriru-burger-shop-preview.webp',
       teacherUrl: '../Activities/ruriru-burger-shop/index.html',
-      teacherScreen: 'ゲーム',
       studentUrl: '../Activities/ruriru-burger-shop/index.html'
     }, {
       title: 'RuRiRu PARTY SHOPPING',
@@ -359,7 +356,6 @@
       summary: 'お客さんになって、パーティーの買い出しに出かけましょう。買い物リストの店名を押して入店し、「I’d like …, please.」で品物と数をまとめて注文します。「How much is it?」とたずねたら、聞こえた金額をテンキーで入力して「支払う」を押しましょう。リストの品物が全部そろったら「会場へ向かう」を押します。',
       sampleImage: 'assets/ruriru-party-shopping-preview.webp',
       teacherUrl: '../Activities/ruriru-party-shopping/index.html',
-      teacherScreen: 'ゲーム',
       studentUrl: '../Activities/ruriru-party-shopping/index.html'
     }, {
       title: 'NUMBER CATCH!',
@@ -367,7 +363,6 @@
       summary: '英語で聞こえた数を、数字で答えるゲームです。10問か20問を選んで「START」を押しましょう。聞こえた数字をテンキーで入力し、「CHECK」で答え合わせをします。もう一度聞きたいときは「NORMAL」、ゆっくり聞きたいときは「SLOW」を押します。間違えても、同じ問題にもう一度挑戦できます。',
       sampleImage: 'assets/number-catch-preview.webp',
       teacherUrl: '../Activities/NUMBER_CATCH_v0.1.0.html',
-      teacherScreen: 'ゲーム',
       studentUrl: '../Activities/NUMBER_CATCH_v0.1.0.html'
     },
       speechActivity(5, {
@@ -403,7 +398,7 @@
       summary: '大文字・小文字を選び、26文字のうち25文字を5×5のマスに並べます。「おまかせで並べる」も使えます。シートが完成したら、先生が抽選した文字をタップして○をつけ、たて・よこ・ななめのビンゴを目指します。',
       sampleImage: 'assets/alphabet-bingo-sheet-preview.webp',
       teacherUrl: '../grade34/alphabet-bingo.html?view=draw',
-      teacherScreen: '抽選画面',
+      openLabel: '抽選画面を開く',
       studentUrl: '../grade34/alphabet-bingo-sheet.html',
       openStudentGame: true,
       printSheets: [
@@ -415,7 +410,6 @@
       summary: '文字の種類とレベルを選び、「START」を押します。画面に並んだ文字を、大文字なら A → B → C、小文字なら a → b → c の順にタップしましょう。「組み合わせ」では A → a → B → b と交互に進みます。最後の文字までタップすると、クリアタイムと自己ベストを確認できます。',
       sampleImage: 'assets/alphabet-touch-preview.webp',
       teacherUrl: '../games/index.html#/alphabetTouch',
-      teacherScreen: 'ゲーム',
       studentUrl: window.GamesLinks?.alphabet()
     },
       ...window.NheSpeechLinks.practiceTools.map(entry => folderActivity(entry.title, entry.path, entry.preview, entry.description))
@@ -458,19 +452,19 @@
   }
 
   function activityLaunch(item) {
-    const screen = escape(item?.teacherScreen || '教師用画面');
-    const openLabel = item?.openLabel ? escape(item.openLabel) : `${screen}を開く`;
+    const defaultOpenLabel = '別画面で開く';
+    const openLabel = escape(item?.openLabel || defaultOpenLabel);
     const teacherLabel = `${openLabel} <span aria-hidden="true">↗</span>`;
     const teacher = item?.teacherUrl
       ? `<a data-activity-open href="${escape(item.teacherUrl)}" target="_blank" rel="noopener noreferrer"
-           aria-label="${item.openLabel ? escape(item.title) : screen}を別ウインドウで開く">${teacherLabel}</a>`
+           aria-label="${openLabel}（${escape(item.title)}）">${teacherLabel}</a>`
       : `<button type="button" disabled>${teacherLabel}</button>`;
     let student = 'disabled';
     if (item?.studentUrl) student = `data-activity-copy="${escape(new URL(item.studentUrl, document.baseURI).href)}"`;
     else if (item?.shareSetupUrl) student = `data-prepare-share="${escape(item.shareSetupUrl)}" aria-haspopup="dialog"`;
     const game = item?.openStudentGame && item.studentUrl
       ? `<a data-activity-open href="${escape(item.studentUrl)}" target="_blank" rel="noopener noreferrer"
-          aria-label="ゲームを別ウインドウで開く">ゲームを開く <span aria-hidden="true">↗</span></a>` : '';
+          aria-label="${defaultOpenLabel}（${escape(item.title)}）">${defaultOpenLabel} <span aria-hidden="true">↗</span></a>` : '';
     const printSheets = item?.printSheets?.length ? `<form class="activity-print" aria-label="手書き用ビンゴシート"
         action="${escape(item.printSheets[0].uppercase)}" method="get" target="_blank" rel="noopener noreferrer">
       <strong>手書き用ビンゴシート</strong>
